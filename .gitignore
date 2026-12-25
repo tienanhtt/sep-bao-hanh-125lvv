@@ -24,6 +24,9 @@ lark_dm_state.json
 lark_pbh_cache.json
 chrome_tabs_text.txt
 test_final/
+manual_work_out/
+latest_run/
+chrome-bot-profile/
 msg*.txt
 *.log
 
