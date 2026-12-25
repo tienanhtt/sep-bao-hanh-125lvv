@@ -1,0 +1,38 @@
+# Secrets & Credentials (NEVER commit)
+local.properties
+firebase_sync_config.json
+sep_login_config.json
+telegram_config.json
+*.keystore
+*.jks
+
+# Runtime customer / shop snapshots & personal notes
+sep_android_latest.json
+lark_pbh_latest.json
+lark_don_hang_latest.json
+stock_cache_latest.json
+stock_request_state.json
+prev_stock_state.json
+pbh_form_state.json
+zalo_state.json
+salework_zalo_state.json
+notes.json
+pc_notes.json
+meta.json
+lark_daily_checkpoint.json
+lark_dm_state.json
+lark_pbh_cache.json
+chrome_tabs_text.txt
+test_final/
+msg*.txt
+*.log
+
+# Build outputs & archives
+build/
+.gradle/
+.idea/
+.kotlin/
+node_modules/
+*.apk
+*.aab
+*.zip

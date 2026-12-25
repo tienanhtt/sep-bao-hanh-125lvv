@@ -1,0 +1,5 @@
+sdk.dir=C\:\\Users\\YOUR_USER\\AppData\\Local\\Android\\Sdk
+firebase.projectId=your-firebase-project-id
+firebase.webApiKey=YOUR_FIREBASE_WEB_API_KEY
+firebase.syncEmail=sep.sync.125lvv@cps.local
+firebase.syncPassword=YOUR_SYNC_PASSWORD

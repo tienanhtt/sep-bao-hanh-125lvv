@@ -1,0 +1,7 @@
+{
+  "projectId": "your-firebase-project-id",
+  "webApiKey": "YOUR_FIREBASE_WEB_API_KEY",
+  "syncEmail": "sep.sync.125lvv@cps.local",
+  "syncPassword": "YOUR_SYNC_PASSWORD",
+  "shopDocId": "CPS-HCM-Q09-125LVV"
+}

@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEP Bảo Hành • 125LVV (PC)</title>
+  <link rel="icon" type="image/jpeg" href="/doggo.jpg" />
+  <style>
+    :root {
+      --bg: #141B29;
+      --surface: #1E293B;
+      --surface-hover: #243247;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --sub: #CBD5E1;
+      --blue: #3B82F6;
+      --purple: #7C3AED;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .apple-spring {
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.3s ease,
+                  background-color 0.25s ease,
+                  border-color 0.25s ease;
+    }
+    .apple-press:active { transform: scale(0.965) !important; }
+    .apple-bar { transition: height 0.52s cubic-bezier(0.34, 1.32, 0.64, 1); }
+
+    header {
+      height: 60px;
+      padding: 0 20px;
+      background: #111827;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand img { width: 38px; height: 38px; border-radius: 10px; background: #fff; object-fit: cover; border: 1px solid var(--border); }
+    .brand-title { font-size: 15px; font-weight: 700; color: #fff; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: var(--surface-hover); }
+    .btn-primary { background: #2563EB; border-color: #3B82F6; color: #fff; }
+    .btn-primary:hover { background: #1D4ED8; }
+    .btn-purple { background: #7C3AED; border-color: #8B5CF6; color: #fff; }
+    .btn-purple:hover { background: #6D28D9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(420px, 1.15fr) minmax(360px, 0.85fr);
+      gap: 16px;
+      padding: 16px;
+      min-height: 0;
+    }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .detail-pane { display: none; }
+      .detail-pane.mobile-open {
+        display: flex; position: fixed; inset: 12px; z-index: 50; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+      }
+    }
+
+    .left-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+
+    /* Collapsible Overview */
+    .overview-panel {
+      overflow: hidden;
+      transition: max-height 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  padding 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .overview-panel.is-open { max-height: 290px; opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .overview-panel.is-closed {
+      max-height: 0 !important; opacity: 0; transform: translateY(-6px);
+      padding-top: 0 !important; padding-bottom: 0 !important; pointer-events: none;
+    }
+    .compact-bar {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .compact-dots { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 700; }
+    .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; margin-right: 4px; }
+
+    .overview-full { padding: 14px 16px; }
+    .overview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .seg button {
+      background: transparent; color: var(--muted); border: 0; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .seg button.active { background: #2563EB; color: #fff; }
+
+    .bars { display: grid; gap: 8px; align-items: end; height: 136px; padding-top: 6px; }
+    .bar-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%;
+      border-radius: 12px; padding: 6px 4px; background: transparent; border: 1.5px solid transparent; cursor: pointer;
+    }
+    .bar-track { width: 68%; height: 74px; display: flex; align-items: flex-end; justify-content: center; }
+    .bar-fill { width: 100%; border-radius: 8px 8px 3px 3px; }
+    .bar-count { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+    .bar-label { font-size: 11.5px; color: var(--sub); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+    .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .chip {
+      display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px;
+      border-radius: 999px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.45);
+      color: var(--sub); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip-badge { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+
+    .search-row { display: flex; align-items: center; gap: 10px; }
+    .search-input {
+      flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 9px 14px; color: #fff; font-size: 13px; outline: none;
+    }
+    .search-input:focus { border-color: #60A5FA; }
+    .filter-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 0 4px; }
+    .link-btn { background: none; border: 0; color: #60A5FA; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+    .order-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-right: 4px;
+    }
+    .order-list::-webkit-scrollbar, .detail-body::-webkit-scrollbar { width: 6px; }
+    .order-list::-webkit-scrollbar-thumb, .detail-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+
+    .so-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .so-card.selected { border-color: #60A5FA; background: #233148; }
+    .so-accent { width: 5px; flex-shrink: 0; }
+    .so-body { flex: 1; padding: 10px 12px; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .so-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .so-code-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .so-code { font-family: Consolas, monospace; font-size: 13px; font-weight: 700; color: #fff; }
+    .icon-mini { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 12px; padding: 2px 5px; border-radius: 6px; }
+    .icon-mini:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .pill { padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .so-prod { font-size: 13px; font-weight: 600; color: #F1F5F9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .prog-row { display: flex; align-items: center; gap: 10px; }
+    .prog-track { flex: 1; height: 6px; border-radius: 999px; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 999px; }
+    .so-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .mini-tag { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+    .submit-mini {
+      width: 100%; margin-top: 3px; padding: 6px 10px; border-radius: 9px; border: 0;
+      background: #7C3AED; color: #fff; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Right Detail Pane */
+    .detail-pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .detail-empty {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--muted); text-align: center; padding: 32px; gap: 8px; font-size: 13px;
+    }
+    .detail-body { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    .detail-kv { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .detail-kv .k { color: var(--muted); }
+    .detail-kv .v { color: #F1F5F9; font-weight: 500; }
+    .section-div { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .checks { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chk-btn {
+      padding: 6px 11px; border-radius: 9px; border: 1px solid var(--border); background: rgba(15,23,42,0.45);
+      color: var(--sub); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chk-btn.on { background: #2563EB; border-color: #3B82F6; color: #fff; }
+    textarea {
+      width: 100%; border-radius: 12px; background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border);
+      color: #fff; padding: 10px 12px; font-family: inherit; font-size: 12.5px; resize: vertical; outline: none;
+    }
+    textarea:focus { border-color: #60A5FA; }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #F8FAFC; color: #0F172A; padding: 9px 16px; border-radius: 12px;
+      font-size: 12.5px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      display: none; z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="/doggo.jpg" alt="SEP Bảo Hành" />
+      <div>
+        <div class="brand-title">SEP Bảo Hành • 125LVV (PC)</div>
+        <div id="syncMeta" class="brand-sub">Đang tải dữ liệu...</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btnCheckStock" class="btn apple-press" style="background:rgba(2,132,199,0.22);border-color:rgba(56,189,248,0.45);color:#7DD3FC">📦 Check tồn kho</button>
+      <button id="btnSyncCloud" class="btn apple-press">☁ Tải từ Cloud</button>
+      <button id="btnSyncSep" class="btn btn-primary apple-press">↻ Đồng bộ từ SEP</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Column: Collapsible Chart + Search + List -->
+    <div class="left-pane">
+      <div class="card">
+        <div id="overviewCollapsed" class="overview-panel is-closed compact-bar apple-press">
+          <span id="compactTitle" style="font-size:12.5px;font-weight:700">Tổng quan (0)</span>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div id="compactDots" class="compact-dots"></div>
+            <span style="color:var(--muted)">▾</span>
+          </div>
+        </div>
+        <div id="overviewExpanded" class="overview-panel is-open overview-full">
+          <div class="overview-head">
+            <div id="overviewHeaderToggle" style="cursor:pointer">
+              <div id="totalTitle" style="font-size:14px;font-weight:700">Tổng quan 0 đơn SO ▴</div>
+              <div style="font-size:11.5px;color:var(--muted)">Chạm cột để lọc danh sách bên dưới</div>
+            </div>
+            <div class="seg">
+              <button id="modeStatus" class="active">Trạng thái</button>
+              <button id="modeCat">Loại BH</button>
+            </div>
+          </div>
+          <div id="barChart" class="bars" style="grid-template-columns:repeat(5,1fr)"></div>
+          <div id="alertChips" class="chips"></div>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <input id="searchInput" class="search-input" placeholder="Tìm mã SO, S/N, SĐT, tên khách, sản phẩm, ghi chú..." />
+      </div>
+
+      <div class="filter-meta">
+        <span id="filterSummary">Hiển thị 0 / 0 đơn</span>
+        <button id="btnClearFilters" class="link-btn" style="display:none">Xóa bộ lọc</button>
+      </div>
+
+      <div id="orderList" class="order-list"></div>
+    </div>
+
+    <!-- Right Column: SO Detail & Off-shift Notes -->
+    <div id="detailPane" class="detail-pane">
+      <div id="detailEmpty" class="detail-empty">
+        <div style="font-size:28px">📋</div>
+        <div style="font-weight:700;color:#fff">Chọn một đơn SO bên trái để xem chi tiết</div>
+        <div>Hỗ trợ Copy S/N, nút Submit hỏi PBH tự bật/tắt và lưu ghi chú riêng.</div>
+      </div>
+      <div id="detailBody" class="detail-body" style="display:none"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const LARK_FORM_URL = "https://dieuphuc.sg.larksuite.com/share/base/form/shrlgkk3ydH9NmkBPfgHdp4MSFb";
+    const VN_HOLIDAYS = new Set([
+      "2025-01-01","2025-01-27","2025-01-28","2025-01-29","2025-01-30","2025-01-31","2025-04-07","2025-04-30","2025-05-01","2025-09-01","2025-09-02",
+      "2026-01-01","2026-02-16","2026-02-17","2026-02-18","2026-02-19","2026-02-20","2026-04-26","2026-04-27","2026-04-30","2026-05-01","2026-09-02","2026-09-03",
+      "2027-01-01","2027-02-05","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-02-10","2027-04-16","2027-04-30","2027-05-01","2027-05-03","2027-09-02","2027-09-03",
+      "2028-01-01","2028-01-03","2028-01-25","2028-01-26","2028-01-27","2028-01-28","2028-01-31","2028-04-04","2028-04-30","2028-05-01","2028-05-02","2028-09-02","2028-09-04"
+    ]);
+    const SHOP_LOC = "CPS-HCM-Q09-125LVV:T.tân";
+    const PBH_LOC = "Phòng bảo hành CellphoneS:Đ.phối";
+    const TRANSIT = `${PBH_LOC} -> ${SHOP_LOC}`;
+
+    let rawOrders = [];
+    let notesMap = {};
+    let syncMeta = { updatedAt: "", shiftLabel: "" };
+    let state = { groupMode: "BY_STATUS", selectedBar: null, selectedAlert: null, query: "", selectedSo: null, overviewExpanded: true };
+
+    const BUCKET_META = {
+      JUST_RECEIVED: { label: "Tiếp nhận", color: "#EF4444" },
+      IN_PROGRESS: { label: "Đang TTBH", color: "#CA8A04" },
+      WARNING: { label: "Sắp hạn", color: "#F97316" },
+      OVERDUE: { label: "Quá hạn", color: "#B91C1C" },
+      READY_RETURN: { label: "Chờ trả", color: "#16A34A" }
+    };
+    const CAT_META = {
+      SHORT_SLA: { label: "5–7N LV", color: "#F97316" },
+      BRAND_WARRANTY: { label: "BH Hãng", color: "#CA8A04" },
+      PAID_REPAIR: { label: "Sửa DV", color: "#7C3AED" },
+      READY_RETURN: { label: "Chờ trả", color: "#16A34A" }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => (el.style.display = "none"), 2800);
+    }
+
+    function copyText(label, val) {
+      if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
+      showToast(`Đã copy ${label}: ${val}`);
+    }
+
+    function toIso(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function fmtVn(d) { return d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : "—"; }
+    function parseVnDate(s) {
+      if (!s) return null;
+      const m = s.trim().split(" ")[0].match(/^(\d{2})\/(\d{2})\/(\d{2,4})$/);
+      if (!m) return null;
+      const y = m[3].length === 2 ? 2000 + parseInt(m[3], 10) : parseInt(m[3], 10);
+      return new Date(y, parseInt(m[2], 10) - 1, parseInt(m[1], 10));
+    }
+    function parseVnDateTimeMs(s) {
+      if (!s) return 0;
+      const m = s.trim().match(/^(\d{2})\/(\d{2})\/(\d{2,4})(?:\s+(\d{2}):(\d{2}))?/);
+      if (!m) return 0;
+      const y = m[3].length === 2 ? 2000 + parseInt(m[3], 10) : parseInt(m[3], 10);
+      return new Date(y, parseInt(m[2], 10) - 1, parseInt(m[1], 10), m[4] ? parseInt(m[4], 10) : 0, m[5] ? parseInt(m[5], 10) : 0).getTime();
+    }
+    function isWorkDay(d) { const w = d.getDay(); return w !== 0 && w !== 6 && !VN_HOLIDAYS.has(toIso(d)); }
+    function bizDaysBetween(a, b) {
+      if (!a || !b) return null;
+      const s = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+      const e = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+      if (s.getTime() === e.getTime()) return 0;
+      const sign = e < s ? -1 : 1;
+      const from = sign === 1 ? s : e, to = sign === 1 ? e : s;
+      let days = 0, cur = new Date(from); cur.setDate(cur.getDate() + 1);
+      while (cur <= to) { if (isWorkDay(cur)) days++; cur.setDate(cur.getDate() + 1); }
+      return days * sign;
+    }
+    function addBizDays(start, count) {
+      if (!start) return null;
+      let rem = count, cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      while (rem > 0) { cur.setDate(cur.getDate() + 1); if (isWorkDay(cur)) rem--; }
+      return cur;
+    }
+    function calDaysBetween(a, b) {
+      if (!a || !b) return null;
+      return Math.floor((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+    }
+    function hasFaultOrRepairInfo(s) {
+      if (!s || !s.trim()) return false;
+      const t = s.replace(/[\r\n]+/g, ' ').trim();
+      if ([".","-","x","X","..."].includes(t)) return false;
+      let st = t.replace(/\b(ngày\s*)?\d{1,2}[./-]\d{1,2}([./-]\d{2,4})?\b/gi, ' ');
+      st = st.replace(/\b(gửi\s*hãng|gửi\s*dell|gửi\s*asus|gửi\s*lenovo|gửi\s*apple|gửi\s*samsung|gửi\s*xiaomi|gửi\s*ttbh|gửi\s*đtv|gửi\s*dtv|gửi\s*cares(\s*\d+\w*)?|tđl|tdl|bhmr|chưa\s*rơi|bảo\s*hành|bh|đtv|dtv)\b/gi, ' ');
+      return st.replace(/[\s\-–—_.,:;()/]+/g, '').trim().length >= 3;
+    }
+    function formatLocationLabel(viTri) {
+      const v = (viTri || "").trim();
+      if (!v) return "—";
+      const l = v.toLowerCase();
+      if (l.includes("->")) {
+        const [from, to] = l.split("->").map(x => x.trim());
+        if (from.includes("t.tân") && (to.includes("bảo hành") || to.includes("đ.phối"))) return "Tiếp Tân > PBH";
+        if ((from.includes("bảo hành") || from.includes("đ.phối")) && to.includes("t.tân")) return "PBH > Tiếp Tân";
+        if (from.includes("t.tân") && to.includes("t.ngân")) return "Tiếp Tân > Thu Ngân";
+        return v;
+      }
+      if (l.includes("bảo hành") || l.includes("đ.phối")) return "PBH đang xử lý";
+      if (l.includes("t.ngân")) return "Thu Ngân";
+      if (l.includes("t.tân")) return "Tiếp Tân";
+      return v;
+    }
+    function isShopExchangeNew(r) {
+      const combined = [r.ket_qua_sua, r.ghi_chu_pbh, r.lark_note].filter(Boolean).join(" ")
+        .normalize("NFC").replace(/[\u200B\u200C]/g, "").toLowerCase();
+      return /(shop\s*(test\s*lại\s*đúng\s*lỗi\s*)?đổi\s*mới|đổi\s*mới\s*(cho\s*khách|tại\s*shop)|thông\s*tin\s*đổi\s*lỗi\s*từ\s*pbh|chờ\s*đổi\s*lỗi|yêu\s*cầu\s*shop\s*đổi)/i.test(combined);
+    }
+
+    function getNote(so) {
+      return notesMap[so.toUpperCase()] || { checkedFollowUp: false, checkedAskPbh: false, checkedZalo: false, personalNote: "", submittedAtText: "" };
+    }
+
+    async function persistNote(so, note) {
+      notesMap[so.toUpperCase()] = note;
+      await fetch('/api/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ so, note })
+      });
+    }
+
+    function evaluateAll() {
+      const today = new Date();
+      return rawOrders.map(r => {
+        const tn = parseVnDate(r.ngay_tn);
+        const hen = parseVnDate(r.hen_khach);
+        const biz = bizDaysBetween(tn, today);
+        const cal = calDaysBetween(tn, today);
+        const calToDue = calDaysBetween(today, hen);
+        const isShort = /thẩm định|1 đổi 1|1-1|rv-rn|đổi mới/i.test(r.loai_bh || "") || /thẩm định|1 đổi 1|5\s*[-–]\s*7\s*ngày/i.test(r.mo_ta_tn || "");
+        const slaWarn = isShort ? 5 : 11, slaMax = isShort ? 7 : 14, missThr = isShort ? 5 : 7;
+        const expectedSla = addBizDays(tn, slaMax);
+        const inTarget = ["Đang tiếp nhận", "Đang sửa", "Đang điều phối"].includes(r.trang_thai);
+        const inTransitBack = r.vi_tri === TRANSIT;
+        const isReadyReturn = inTransitBack || (r.trang_thai === "Hoàn thành" && !r.da_tra_khach);
+        const isShopExchange = isShopExchangeNew(r);
+        const shopToPbhDelayed = inTarget && r.vi_tri !== PBH_LOC && r.vi_tri !== TRANSIT && cal !== null && cal >= 3 && !r.has_lark_info;
+        const askPbh10d = inTarget && cal !== null && cal >= 10;
+        const hasSepOrLark = hasFaultOrRepairInfo(r.ket_qua_sua) || !!r.has_lark_repair_update || !!r.skip_form_followup;
+        const needSubmit = inTarget && r.vi_tri !== TRANSIT && r.vi_tri !== SHOP_LOC && biz !== null && biz > missThr && !hasSepOrLark;
+
+        let bucket = r.trang_thai === "Đang tiếp nhận" ? "JUST_RECEIVED" : "IN_PROGRESS";
+        let badge = r.trang_thai === "Đang tiếp nhận" ? `Vừa tiếp nhận (${biz}N LV)` : `${biz}/${slaMax} ngày làm việc`;
+        if (isReadyReturn) {
+          bucket = "READY_RETURN";
+          badge = isShopExchange ? "Shop đổi mới cho khách" : "Về shop chờ hoàn tất";
+        } else if (inTarget && biz !== null) {
+          if (calToDue !== null && calToDue < 0) { bucket = "OVERDUE"; badge = `Quá hẹn ${-calToDue}N (${biz}N LV)`; }
+          else if (biz > slaMax) { bucket = "OVERDUE"; badge = `Quá SLA (${biz}/${slaMax}N LV)`; }
+          else if (biz >= slaWarn) { bucket = "WARNING"; badge = `Sắp hạn (${biz}/${slaMax}N LV)`; }
+          else if (calToDue !== null && calToDue <= 2) { bucket = "WARNING"; badge = `Còn ${calToDue}N tới hẹn (${biz}N LV)`; }
+        }
+        const cat = bucket === "READY_RETURN" ? "READY_RETURN" : (isShort ? "SHORT_SLA" : (/dịch vụ|sửa chữa/i.test(r.loai_bh || "") ? "PAID_REPAIR" : "BRAND_WARRANTY"));
+        return {
+          raw: r, note: getNote(r.so), isShort, slaMax, missThr, biz, cal, calToDue, expectedSla,
+          bucket, cat, badge, shopToPbhDelayed, askPbh10d, needSubmit, hasSepOrLark, isShopExchange,
+          locationShortLabel: formatLocationLabel(r.vi_tri), ngayTnMs: parseVnDateTimeMs(r.ngay_tn),
+          hasDelay3d: shopToPbhDelayed, hasAskPbh: askPbh10d || needSubmit, isZaloNew: !!r.zalo_new
+        };
+      });
+    }
+
+    function applyOverviewCollapseUI() {
+      const exp = document.getElementById("overviewExpanded");
+      const col = document.getElementById("overviewCollapsed");
+      exp.classList.toggle("is-open", state.overviewExpanded);
+      exp.classList.toggle("is-closed", !state.overviewExpanded);
+      col.classList.toggle("is-open", !state.overviewExpanded);
+      col.classList.toggle("is-closed", state.overviewExpanded);
+    }
+
+    async function handleSubmitPbh(item, ev) {
+      if (ev) ev.stopPropagation();
+      copyText("Mã SO", item.raw.so);
+      const now = new Date();
+      const stamp = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      await persistNote(item.raw.so, { ...getNote(item.raw.so), checkedAskPbh: true, submittedAtText: stamp });
+      window.open(LARK_FORM_URL, "_blank");
+      render();
+    }
+
+    function getStockEtaInfo(stockOtherShops) {
+      const firstShop = (stockOtherShops || "").split(",")[0]?.trim() || "";
+      if (/^HCM\.(241DXH|18VVN|59QT|.*LVV|.*DXH|.*VVN|.*KVC|.*TND|.*NTD|.*XLHN|.*NXT|.*Q9|.*Q2|.*TD)/i.test(firstShop)) {
+        return { days: 0, label: "Trong ngày (Q9/Thủ Đức)" };
+      }
+      if (/^HCM\./i.test(firstShop)) {
+        return { days: 3, label: "~3 ngày (Nội thành HCM)" };
+      }
+      return { days: 5, label: "~5 ngày (Shop tỉnh)" };
+    }
+
+    async function handleRequestStock(item, ev) {
+      if (ev) ev.stopPropagation();
+      const fault = ((item.raw.mo_ta_tn || "")
+        .replace(/[,;.-]?\s*(nhận\s*gửi\s*(trung\s*tâm\s*bảo\s*hành|ttbh|hãng)|gửi\s*(hãng|ttbh)\s*kiểm\s*tra|điều\s*kiện\s*bảo\s*hành|thời\s*gian\s*(dự\s*kiến|xử\s*lý))[^\r\n]*/gi, "")
+        .replace(/[\r\n]+/g, " - ")
+        .replace(/\s*-\s*-\s*/g, " - ")
+        .replace(/\s+/g, " ")
+        .replace(/^[\s\-.,;]+|[\s\-.,;]+$/g, "")
+        .slice(0, 120)) || "Lỗi sản phẩm";
+      const top3 = (item.raw.stock_other_shops || "")
+        .replace(/\s*\(\+\d+\s*shop\s*khác\)/i, "")
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean)
+        .slice(0, 3)
+        .join(", ") || "(Kiểm tra lại tồn kho V2)";
+      const msg = [
+        `Số SO: ${item.raw.so}`,
+        `Tên hàng: ${item.raw.san_pham || "(Chưa có tên SP)"}`,
+        `Lý do xin: ${fault} + PBH báo shop đổi mới`,
+        `3 kho gần nhất có hàng: ${top3}`
+      ].join("\n");
+      navigator.clipboard.writeText(msg).catch(() => {});
+      const eta = getStockEtaInfo(item.raw.stock_other_shops);
+      const now = new Date();
+      const stamp = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      const iso = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      await persistNote(item.raw.so, {
+        ...getNote(item.raw.so),
+        stockRequestedAt: stamp,
+        stockRequestedIso: iso,
+        stockRequestEtaDays: eta.days,
+        stockRequestRegionLabel: eta.label
+      });
+      showToast(`Đã copy mẫu & chuyển trạng thái Đã xin hàng (${eta.label})`);
+      render();
+    }
+
+    function render() {
+      const all = evaluateAll();
+      document.getElementById("syncMeta").textContent = syncMeta.updatedAt
+        ? `Cập nhật: ${syncMeta.updatedAt} (${syncMeta.shiftLabel || "SEP"}) • ${all.length} đơn SO`
+        : `${all.length} đơn SO đang tải cục bộ`;
+      document.getElementById("totalTitle").textContent = `Tổng quan ${all.length} đơn SO ▴`;
+      document.getElementById("compactTitle").textContent = `Tổng quan (${all.length})`;
+
+      document.getElementById("modeStatus").classList.toggle("active", state.groupMode === "BY_STATUS");
+      document.getElementById("modeCat").classList.toggle("active", state.groupMode === "BY_CATEGORY");
+
+      const metaMap = state.groupMode === "BY_STATUS" ? BUCKET_META : CAT_META;
+      const keys = Object.keys(metaMap);
+      const counts = {};
+      keys.forEach(k => counts[k] = all.filter(o => (state.groupMode === "BY_STATUS" ? o.bucket : o.cat) === k).length);
+      const maxVal = Math.max(1, ...Object.values(counts));
+
+      document.getElementById("compactDots").innerHTML = keys.map(k =>
+        `<span style="color:${metaMap[k].color}"><span class="dot" style="background:${metaMap[k].color}"></span>${counts[k]}</span>`
+      ).join("");
+      applyOverviewCollapseUI();
+
+      const barEl = document.getElementById("barChart");
+      barEl.style.gridTemplateColumns = `repeat(${keys.length}, 1fr)`;
+      barEl.innerHTML = keys.map(k => {
+        const m = metaMap[k], c = counts[k];
+        const pct = c === 0 ? 7 : Math.max(16, Math.round((c / maxVal) * 100));
+        const sel = state.selectedBar === k;
+        const opacity = state.selectedBar && !sel ? 0.35 : 1;
+        return `<button data-bar="${k}" class="bar-btn apple-spring apple-press" style="opacity:${opacity};${sel ? `background:${m.color}1c;border-color:${m.color};transform:scale(1.03)` : ''}">
+          <span class="bar-count" style="color:${m.color}">${c}</span>
+          <div class="bar-track"><div class="bar-fill apple-bar" style="height:${pct}%;background:${m.color}"></div></div>
+          <span class="bar-label" style="${sel ? 'font-weight:700;color:#fff' : ''}">${m.label}</span>
+        </button>`;
+      }).join("");
+      barEl.querySelectorAll("[data-bar]").forEach(b => b.onclick = () => {
+        const k = b.getAttribute("data-bar");
+        state.selectedBar = state.selectedBar === k ? null : k;
+        render();
+      });
+
+      const alerts = [
+        { id: "DELAY_3D", label: "Tồn ≥3N", count: all.filter(o => o.hasDelay3d).length, color: "#B45309" },
+        { id: "ASK_PBH", label: "Hỏi PBH", count: all.filter(o => o.hasAskPbh).length, color: "#7C3AED" },
+        { id: "ZALO", label: "Zalo", count: all.filter(o => o.isZaloNew).length, color: "#0284C7" }
+      ];
+      const chipEl = document.getElementById("alertChips");
+      chipEl.innerHTML = alerts.map(a => {
+        const sel = state.selectedAlert === a.id;
+        return `<button data-alert="${a.id}" class="chip apple-spring apple-press" style="${sel ? `background:${a.color}30;border-color:${a.color};color:#fff` : ''}">
+          <span>${a.label}</span>
+          <span class="chip-badge" style="background:${sel ? a.color : a.color + '33'};color:#fff">${a.count}</span>
+        </button>`;
+      }).join("");
+      chipEl.querySelectorAll("[data-alert]").forEach(b => b.onclick = () => {
+        const id = b.getAttribute("data-alert");
+        state.selectedAlert = state.selectedAlert === id ? null : id;
+        render();
+      });
+
+      const q = state.query.trim().toLowerCase();
+      const filtered = all.filter(o => {
+        const mBar = !state.selectedBar || (state.groupMode === "BY_STATUS" ? o.bucket : o.cat) === state.selectedBar;
+        const mAlert = !state.selectedAlert || (state.selectedAlert === "DELAY_3D" ? o.hasDelay3d : state.selectedAlert === "ASK_PBH" ? o.hasAskPbh : o.isZaloNew);
+        const mQ = !q || [o.raw.so, o.raw.imei, o.raw.san_pham, o.raw.ten_khach, o.raw.sdt, o.raw.loai_bh, o.note.personalNote]
+          .some(v => (v || "").toLowerCase().includes(q));
+        return mBar && mAlert && mQ;
+      }).sort((a, b) => (b.ngayTnMs - a.ngayTnMs) || b.raw.so.localeCompare(a.raw.so));
+
+      document.getElementById("filterSummary").textContent = `Hiển thị ${filtered.length} / ${all.length} đơn`;
+      document.getElementById("btnClearFilters").style.display = (state.selectedBar || state.selectedAlert || q) ? "inline" : "none";
+
+      const listEl = document.getElementById("orderList");
+      listEl.innerHTML = filtered.length ? filtered.map(o => {
+        const col = (o.bucket === "READY_RETURN" && o.isShopExchange) ? "#0284C7" : BUCKET_META[o.bucket].color;
+        const pct = Math.min(100, Math.max(0, Math.round(((o.biz || 0) / o.slaMax) * 100)));
+        const sel = state.selectedSo === o.raw.so;
+        const hasMark = o.note.checkedFollowUp || o.note.checkedAskPbh || o.note.checkedZalo || o.note.personalNote;
+        const hasTags = o.hasDelay3d || o.needSubmit || o.isZaloNew || (o.bucket === "READY_RETURN" && o.isShopExchange);
+        return `<div data-so="${o.raw.so}" class="so-card apple-spring apple-press ${sel ? 'selected' : ''}">
+          <div class="so-accent" style="background:${col}"></div>
+          <div class="so-body">
+            <div class="so-top">
+              <div class="so-code-wrap">
+                <span class="so-code">${o.raw.so}</span>
+                <button data-copy="${o.raw.so}" class="icon-mini" title="Copy SO">📋</button>
+                ${hasMark ? `<span title="Có ghi chú">🔖</span>` : ""}
+              </div>
+              <span class="pill" style="background:${col}24;color:${col}">${o.badge}</span>
+            </div>
+            <div class="so-prod">${o.raw.san_pham || "(Chưa có tên sản phẩm)"}</div>
+            <div class="prog-row">
+              <div class="prog-track" style="background:${col}28"><div class="prog-fill" style="width:${pct}%;background:${col}"></div></div>
+              <span style="font-size:11px;color:var(--muted)">Hạn TTBH: ${fmtVn(o.expectedSla)}</span>
+            </div>
+            <div class="so-meta">
+              <span style="font-weight:600;color:var(--sub)">${o.locationShortLabel}</span>
+              <span style="${(o.calToDue ?? 99) < 0 ? 'color:#F87171;font-weight:700' : ''}">Hẹn: ${(o.raw.hen_khach || '—').split(' ')[0]}</span>
+            </div>
+            ${hasTags ? `<div class="tag-row">
+              ${(o.bucket === "READY_RETURN" && o.isShopExchange) ? `<span class="mini-tag" style="background:#0284C726;color:#38BDF8">Đổi mới tại Shop</span>` : ""}
+              ${(o.bucket === "READY_RETURN" && o.isShopExchange && o.raw.stock_status === "IN_SHOP") ? `<span class="mini-tag" style="background:#16A34A26;color:#4ADE80">✓ Có hàng tại Shop (SL: ${o.raw.stock_shop_qty || 1})</span>` : ""}
+              ${(o.bucket === "READY_RETURN" && o.isShopExchange && o.raw.stock_status === "OTHER_SHOPS") ? `<span class="mini-tag" style="background:#F9731626;color:#FB923C">⇄ Shop khác có hàng</span>` : ""}
+              ${(o.bucket === "READY_RETURN" && o.isShopExchange && o.raw.stock_status === "OUT_OF_STOCK") ? `<span class="mini-tag" style="background:#B91C1C26;color:#F87171">✕ Hết hàng khả dụng</span>` : ""}
+              ${o.shopToPbhDelayed ? `<span class="mini-tag" style="background:#B4530926;color:#FBBF24">Shop→PBH ${o.cal}N</span>` : ""}
+              ${o.needSubmit ? `<span class="mini-tag" style="background:#7C3AED26;color:#C4B5FD">Thiếu TT &gt;${o.missThr}N LV</span>` : ""}
+              ${o.isZaloNew ? `<span class="mini-tag" style="background:#0284C726;color:#38BDF8">Mới sang PBH</span>` : ""}
+            </div>` : ""}
+            ${o.note.personalNote ? `<div style="font-size:11.5px;color:#60A5FA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ghi chú: ${o.note.personalNote}</div>` : ""}
+            ${o.isShopExchange ? (() => {
+              const reqAt = o.note.stockRequestedAt;
+              const reqBy = o.raw.stock_requested_by || "";
+              const isReq = !!(reqAt || reqBy);
+              if (o.raw.stock_status === "IN_SHOP" && isReq) {
+                return `<button class="submit-mini" style="background:#16A34A;cursor:default">✓ Đã có hàng tại Shop (SL: ${o.raw.stock_shop_qty || 1})</button>`;
+              }
+              if (isReq && o.raw.stock_status !== "IN_SHOP") {
+                const lbl = o.raw.stock_ack ? o.raw.stock_ack : (reqBy ? reqBy : (o.note.stockRequestRegionLabel || getStockEtaInfo(o.raw.stock_other_shops).label));
+                return `<button data-req-stock="${o.raw.so}" class="submit-mini apple-press" style="background:#D97706">✓ Đã xin hàng • ${lbl}</button>`;
+              }
+              if (o.raw.stock_status === "OTHER_SHOPS") {
+                return `<button data-req-stock="${o.raw.so}" class="submit-mini apple-press" style="background:#0284C7">📋 Xin hàng (Copy mẫu Lark)</button>`;
+              }
+              return "";
+            })() : (o.needSubmit
+              ? `<button data-submit="${o.raw.so}" class="submit-mini apple-press">➤ ${o.note.submittedAtText ? `Submit hỏi PBH (đã bấm ${o.note.submittedAtText})` : 'Submit hỏi PBH (Copy SO & mở Form)'}</button>`
+              : "")}
+          </div>
+        </div>`;
+      }).join("") : `<div class="detail-empty">Không có đơn SO nào khớp bộ lọc hiện tại.</div>`;
+
+      listEl.querySelectorAll("[data-copy]").forEach(b => b.onclick = (e) => { e.stopPropagation(); copyText("Mã SO", b.getAttribute("data-copy")); });
+      listEl.querySelectorAll("[data-submit]").forEach(b => {
+        const so = b.getAttribute("data-submit");
+        const item = all.find(x => x.raw.so === so);
+        b.onclick = (e) => handleSubmitPbh(item, e);
+      });
+      listEl.querySelectorAll("[data-req-stock]").forEach(b => {
+        const so = b.getAttribute("data-req-stock");
+        const item = all.find(x => x.raw.so === so);
+        b.onclick = (e) => handleRequestStock(item, e);
+      });
+      listEl.querySelectorAll("[data-so]").forEach(c => c.onclick = () => { state.selectedSo = c.getAttribute("data-so"); render(); });
+
+      renderDetail(all);
+    }
+
+    function renderDetail(all) {
+      const emptyEl = document.getElementById("detailEmpty");
+      const bodyEl = document.getElementById("detailBody");
+      const item = all.find(x => x.raw.so === state.selectedSo);
+      if (!item) {
+        emptyEl.style.display = "flex";
+        bodyEl.style.display = "none";
+        return;
+      }
+      emptyEl.style.display = "none";
+      bodyEl.style.display = "flex";
+      const rawSn = (item.raw.imei || "").trim();
+      const hasSn = rawSn && ![".","-","x","X"].includes(rawSn);
+      const col = (item.bucket === "READY_RETURN" && item.isShopExchange) ? "#0284C7" : BUCKET_META[item.bucket].color;
+      const rows = [
+        ["S/N / IMEI", item.raw.imei || "(Chưa có)"],
+        ["Thời gian xuất bán", item.raw.ngay_xuat_ban || "—"],
+        ["Loại bảo hành", `${item.raw.loai_bh || "Bảo hành"} (${item.isShort ? "5–7N LV" : "7–14N LV"})`],
+        ["Ngày tiếp nhận", item.raw.ngay_tn || "—"],
+        ["Hạn SLA dự kiến", fmtVn(item.expectedSla)],
+        ["Ngày hẹn khách", item.raw.hen_khach || "—"],
+        ["Khách hàng", `${item.raw.ten_khach || "—"} • ${item.raw.sdt || "—"}`],
+        ["Tại", `${item.locationShortLabel} (${item.raw.trang_thai || "—"})`],
+        ["Kết quả sửa SEP", item.raw.ket_qua_sua || "(Chưa có thông tin sửa)"],
+        item.raw.ghi_chu_pbh ? ["Ghi chú PBH", item.raw.ghi_chu_pbh] : null,
+        item.raw.lark_note ? ["Thông tin từ Lark PBH", item.raw.lark_note] : null,
+        item.isShopExchange ? ["Tồn kho đổi mới (Khả dụng)", item.raw.stock_status === "IN_SHOP" ? `Có hàng tại Shop 125LVV (Khả dụng: ${item.raw.stock_shop_qty})` : (item.raw.stock_status === "OTHER_SHOPS" ? `Shop 125LVV hết khả dụng — Có ở shop khác: ${item.raw.stock_other_shops}` : (item.raw.stock_status === "OUT_OF_STOCK" ? `Không có hàng khả dụng${item.raw.stock_other_shops ? ' (' + item.raw.stock_other_shops + ')' : ''}` : "Chưa kiểm tra tồn kho (mở tab Tồn kho hiện hành shop trên SEP khi đồng bộ)"))] : null,
+        (item.isShopExchange && item.raw.stock_sn_list) ? ["S/N khả dụng tại 125LVV", item.raw.stock_sn_list] : null
+      ].filter(Boolean);
+
+      const submitReason = item.needSubmit
+        ? (item.note.submittedAtText ? `Đủ điều kiện (> ${item.missThr}N LV) • Đã bấm lúc ${item.note.submittedAtText}` : `Đủ điều kiện (chưa có TT >${item.missThr}N LV) — Bấm để copy SO & mở Form Lark`)
+        : (item.hasSepOrLark ? "Tự tắt — Đã có thông tin xử lý trên SEP hoặc Lark" : `Tự tắt — Chưa vượt ngưỡng >${item.missThr} ngày làm việc`);
+
+      let draft = { ...item.note };
+      bodyEl.innerHTML = `
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+          <div>
+            <div style="font-family:Consolas,monospace;font-size:18px;font-weight:800;color:#fff">${item.raw.so}</div>
+            <div style="font-size:12.5px;font-weight:700;color:${col};margin-top:2px">${item.badge}</div>
+          </div>
+          <button id="dCopySn" class="btn apple-press" ${hasSn ? '' : 'disabled'}>📋 Copy S/N</button>
+        </div>
+        <div style="font-size:14px;font-weight:700;color:#F8FAFC">${item.raw.san_pham || "(Chưa có tên sản phẩm)"}</div>
+        <div class="detail-kv">${rows.map(([k, v]) => `<div><span class="k">${k}:</span> <span class="v">${v}</span></div>`).join("")}</div>
+        <div class="section-div">
+          ${item.isShopExchange ? (() => {
+            const reqAt = item.note.stockRequestedAt;
+            const reqBy = item.raw.stock_requested_by || "";
+            const isReq = !!(reqAt || reqBy);
+            const eta = getStockEtaInfo(item.raw.stock_other_shops);
+            const etaLbl = item.note.stockRequestRegionLabel || eta.label;
+            if (item.raw.stock_status === "IN_SHOP") {
+              const arrivedMsg = isReq
+                ? `Hàng đã về khả dụng tại Shop 125LVV (${reqBy ? 'đã xin bởi ' + reqBy : 'đã xin lúc ' + reqAt}) — Sẵn sàng đổi mới cho khách!`
+                : `Shop 125LVV đang có sẵn hàng khả dụng (SL: ${item.raw.stock_shop_qty || 1}) — không cần xin hàng từ shop khác`;
+              return `<button class="btn" style="justify-content:center;background:#16A34A;border-color:#22C55E;color:#fff;cursor:default">✓ Đã có hàng tại Shop 125LVV (SL: ${item.raw.stock_shop_qty || 1})</button>
+                <div style="font-size:11.5px;color:#4ADE80">${arrivedMsg}</div>`;
+            }
+            if (isReq) {
+              const btnTitle = item.raw.stock_ack
+                ? `✓ Đã xin hàng • ${item.raw.stock_ack}`
+                : reqBy
+                ? `✓ Đã xin hàng (${reqBy}) • ${etaLbl}`
+                : `✓ Đã xin hàng (${reqAt}) • Dự kiến: ${etaLbl}`;
+              return `<button id="dReqStockBtn" class="btn apple-press" style="justify-content:center;background:#D97706;border-color:#F59E0B;color:#fff">${btnTitle}</button>
+                <div style="font-size:11.5px;color:#FBBF24">Tự động chuyển sang "Đã có hàng" & báo Telegram khi hàng về khả dụng tại 125LVV (bấm lại để copy mẫu)</div>`;
+            }
+            const canReq = item.raw.stock_status === "OTHER_SHOPS";
+            const btnText = canReq ? "📋 Xin hàng (Copy mẫu nhắn Lark)" : "Xin hàng (Chưa có tồn ở shop khác)";
+            const reason = canReq
+              ? `Dự kiến chuyển về: ${eta.label} — Bấm để copy mẫu & chuyển sang Đã xin hàng`
+              : "Hiện chưa có shop nào có tồn khả dụng để xin hàng";
+            return `<button id="dReqStockBtn" class="btn apple-press" style="justify-content:center;${canReq ? 'background:#0284C7;border-color:#0EA5E9;color:#fff' : 'background:#CBD5E1;border-color:#CBD5E1;color:#64748B;cursor:not-allowed'}" ${canReq ? '' : 'disabled'}>${btnText}</button>
+              <div style="font-size:11.5px;color:${canReq ? '#38BDF8' : 'var(--muted)'}">${reason}</div>`;
+          })() : `<button id="dSubmitBtn" class="btn apple-press" style="justify-content:center;${item.needSubmit ? 'background:#7C3AED;border-color:#8B5CF6;color:#fff' : 'background:#CBD5E1;border-color:#CBD5E1;color:#64748B;cursor:not-allowed'}" ${item.needSubmit ? '' : 'disabled'}>
+            ${item.needSubmit ? '➤ Submit hỏi tình trạng PBH' : 'Submit hỏi PBH (Tự tắt)'}
+          </button>
+          <div style="font-size:11.5px;color:${item.needSubmit ? '#C4B5FD' : 'var(--muted)'}">${submitReason}</div>`}
+        </div>
+        <div class="section-div">
+          <div style="font-size:12.5px;font-weight:700;color:#fff">Đánh dấu & Ghi chú ngoài ca</div>
+          <div class="checks" id="dChecks"></div>
+          <textarea id="dNoteInput" rows="3" placeholder="Ghi chú riêng cho ca sau...">${draft.personalNote || ""}</textarea>
+          <button id="dSaveNote" class="btn btn-primary apple-press" style="justify-content:center">Lưu đánh dấu & ghi chú</button>
+        </div>
+      `;
+
+      if (hasSn) document.getElementById("dCopySn").onclick = () => copyText("S/N / Serial", rawSn);
+      if (item.isShopExchange && (item.raw.stock_status === "OTHER_SHOPS" || item.note.stockRequestedAt || item.raw.stock_requested_by) && item.raw.stock_status !== "IN_SHOP") {
+        const reqBtn = document.getElementById("dReqStockBtn");
+        if (reqBtn) reqBtn.onclick = () => handleRequestStock(item);
+      } else if (item.needSubmit) {
+        const subBtn = document.getElementById("dSubmitBtn");
+        if (subBtn) subBtn.onclick = () => handleSubmitPbh(item);
+      }
+
+      const defs = [["checkedFollowUp", "Ưu tiên ca tới"], ["checkedAskPbh", "Cần hỏi PBH"], ["checkedZalo", "Nhắn Zalo vào ca"]];
+      function drawChecks() {
+        const w = document.getElementById("dChecks");
+        w.innerHTML = defs.map(([k, lbl]) => `<button data-chk="${k}" class="chk-btn ${draft[k] ? 'on' : ''}">${draft[k] ? '✓ ' : ''}${lbl}</button>`).join("");
+        w.querySelectorAll("[data-chk]").forEach(b => b.onclick = () => { const k = b.getAttribute("data-chk"); draft[k] = !draft[k]; drawChecks(); });
+      }
+      drawChecks();
+
+      document.getElementById("dSaveNote").onclick = async () => {
+        draft.personalNote = document.getElementById("dNoteInput").value.trim();
+        await persistNote(item.raw.so, draft);
+        showToast(`Đã lưu ghi chú cho ${item.raw.so}`);
+        render();
+      };
+    }
+
+    async function loadInitialState() {
+      const r = await fetch('/api/state').then(x => x.json());
+      rawOrders = r.orders || [];
+      notesMap = r.notes || {};
+      syncMeta = r.meta || {};
+      render();
+    }
+
+    document.getElementById("btnCheckStock").onclick = async () => {
+      const btn = document.getElementById("btnCheckStock");
+      btn.disabled = true; btn.textContent = "⏳ Đang check kho SEP...";
+      try {
+        const r = await fetch('/api/check-stock', { method: 'POST' }).then(x => x.json());
+        if (!r.ok) throw new Error(r.error);
+        rawOrders = r.orders || [];
+        syncMeta = { updatedAt: r.updatedAt, shiftLabel: r.shiftLabel };
+        render();
+        showToast(`Đã check tồn kho xong (${r.count} đơn) & đẩy lên điện thoại!`);
+      } catch (e) { showToast(`Lỗi check tồn kho: ${e.message}`); }
+      finally { btn.disabled = false; btn.textContent = "📦 Check tồn kho"; }
+    };
+
+    document.getElementById("btnSyncCloud").onclick = async () => {
+      const btn = document.getElementById("btnSyncCloud");
+      btn.disabled = true; btn.textContent = "⏳ Đang tải Cloud...";
+      try {
+        const r = await fetch('/api/sync-cloud', { method: 'POST' }).then(x => x.json());
+        if (!r.ok) throw new Error(r.error);
+        rawOrders = r.orders || [];
+        syncMeta = { updatedAt: r.updatedAt, shiftLabel: r.shiftLabel };
+        render();
+        showToast(`Đã tải ${r.count} đơn SO từ Firebase Cloud!`);
+      } catch (e) { showToast(`Lỗi tải Cloud: ${e.message}`); }
+      finally { btn.disabled = false; btn.textContent = "☁ Tải từ Cloud"; }
+    };
+
+    document.getElementById("btnSyncSep").onclick = async () => {
+      const btn = document.getElementById("btnSyncSep");
+      btn.disabled = true; btn.textContent = "⏳ Đang đọc SEP...";
+      try {
+        const r = await fetch('/api/sync-sep', { method: 'POST' }).then(x => x.json());
+        if (!r.ok) throw new Error(r.error);
+        rawOrders = r.orders || [];
+        syncMeta = { updatedAt: r.updatedAt, shiftLabel: r.shiftLabel };
+        render();
+        showToast(`Đã đồng bộ ${r.count} đơn SO từ SEP & đẩy lên điện thoại!`);
+      } catch (e) { showToast(`Lỗi đồng bộ SEP: ${e.message}`); }
+      finally { btn.disabled = false; btn.textContent = "↻ Đồng bộ từ SEP"; }
+    };
+
+    document.getElementById("modeStatus").onclick = () => { state.groupMode = "BY_STATUS"; state.selectedBar = null; render(); };
+    document.getElementById("modeCat").onclick = () => { state.groupMode = "BY_CATEGORY"; state.selectedBar = null; render(); };
+    document.getElementById("searchInput").oninput = (e) => { state.query = e.target.value; render(); };
+    document.getElementById("btnClearFilters").onclick = () => { state.selectedBar = null; state.selectedAlert = null; state.query = ""; document.getElementById("searchInput").value = ""; render(); };
+    document.getElementById("overviewCollapsed").onclick = () => { state.overviewExpanded = true; applyOverviewCollapseUI(); };
+    document.getElementById("overviewHeaderToggle").onclick = () => { state.overviewExpanded = false; applyOverviewCollapseUI(); };
+
+    let lastScroll = 0;
+    document.getElementById("orderList").addEventListener("scroll", (e) => {
+      const st = e.target.scrollTop;
+      if (st <= 4 && !state.overviewExpanded) { state.overviewExpanded = true; applyOverviewCollapseUI(); }
+      else if (st > lastScroll + 8 && st > 28 && state.overviewExpanded) { state.overviewExpanded = false; applyOverviewCollapseUI(); }
+      lastScroll = st;
+    });
+
+    loadInitialState();
+  </script>
+</body>
+</html>

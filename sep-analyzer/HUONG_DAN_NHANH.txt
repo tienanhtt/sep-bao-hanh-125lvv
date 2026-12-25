@@ -1,0 +1,17 @@
+HUONG DAN NHANH - MAY PC DONG BO THU 2 (SEP BAO HANH 125LVV)
+============================================================
+
+1. Giai nen thu muc nay vao bat ky dau tren may PC thu 2 (vi du: Desktop hoac o D:\sep-sync).
+   KHONG CAN cai Java, Android, Node.js hay bat ky phan mem nao khac.
+
+2. Mo ung dung SEP - CellphoneS HCM nhu binh thuong (ket noi mang cua hang).
+
+3. Cach chay:
+   - Dong bo thu cong 1 lan: Nhan dup vao "1_DONG_BO_SEP_NGAY.bat"
+   - Chay tu dong moi 30 phut: Nhan dup vao "2_BAT_TU_DONG_MOI_30_PHUT.bat" roi thu nho cua so.
+
+4. Bao ve an toan:
+   - Neu SEP khong load duoc du lieu (0 don, vi du mang nha), script tu dong BO QUA
+     va GIU NGUYEN du lieu cu tren dien thoai, khong bao gio ghi de rong.
+   - Ten may tinh se tu dong hien trong nhan dong bo tren app Android.
+   - File "firebase_sync_config.json" chua khoa ket noi rieng, chi luu noi bo giua 2 may cua ban.

@@ -1,0 +1,137 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Project: sep-bao-hanh-125lvv (single-user personal warranty management app)
+//
+// Collection: shops
+// Document ID: 'CPS-HCM-Q09-125LVV' (strictly restricted to this single shop document)
+// Fields (all required; no extraneous fields allowed):
+//   - updatedAt: string (required, 1..64 chars) - Last snapshot sync timestamp string
+//   - shiftLabel: string (required, 0..64 chars) - Shift label metadata (may be empty)
+//   - totalCount: int (required, 0..5000) - Number of warranty orders in the snapshot
+//   - ordersJson: string (required, 0..900000 bytes) - JSON-serialized warranty orders payload
+//
+// Collection: sync_requests
+// Document ID: 'CPS-HCM-Q09-125LVV' (strictly restricted to this single shop document)
+// Fields (all required; no extraneous fields allowed):
+//   - requestedAt: int (required, >= 0) - Request timestamp in epoch milliseconds
+//   - mode: string (required, enum: 'SYNC_SEP' | 'CHECK_STOCK') - Requested sync mode
+//   - status: string (required, enum: 'PENDING' | 'RUNNING' | 'DONE' | 'ERROR') - Request lifecycle status
+//   - handledAt: int (required, >= 0) - Handled timestamp in epoch milliseconds (0 if unhandled)
+//
+// Access Control:
+//   - `shops/CPS-HCM-Q09-125LVV`: Read / Create / Update restricted exclusively to the
+//     dedicated sync account (`sep.sync.125lvv@cps.local`). Delete disallowed.
+//   - `sync_requests/CPS-HCM-Q09-125LVV`: Get / Create / Update restricted exclusively to
+//     the dedicated sync account (`sep.sync.125lvv@cps.local`). List and Delete disallowed.
+//   - All other collections, documents, and subcollections: Denied by default.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is authenticated via Firebase Auth
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller is the single dedicated sync account
+    function isSyncAccount() {
+      return isAuthenticated() &&
+             request.auth.token.email == 'sep.sync.125lvv@cps.local';
+    }
+
+    // Restrict access strictly to the single configured shop document
+    function isAllowedShop(shopId) {
+      return shopId == 'CPS-HCM-Q09-125LVV';
+    }
+
+    // Validate that all required fields exist in the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the resulting document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string type and bounded length
+    function validStringLength(data, field, minLen, maxLen) {
+      return data[field] is string &&
+             data[field].size() >= minLen &&
+             data[field].size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators (Called on BOTH create and update)
+    // ===============================================================
+
+    function isValidShopSnapshot(data) {
+      let allowedFields = ['updatedAt', 'shiftLabel', 'totalCount', 'ordersJson'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             validStringLength(data, 'updatedAt', 1, 64) &&
+             validStringLength(data, 'shiftLabel', 0, 64) &&
+             data.totalCount is int &&
+             data.totalCount >= 0 &&
+             data.totalCount <= 5000 &&
+             data.ordersJson is string &&
+             data.ordersJson.size() <= 900000;
+    }
+
+    function isValidSyncRequest(data) {
+      let allowedFields = ['requestedAt', 'mode', 'status', 'handledAt'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(allowedFields) &&
+             data.requestedAt is int &&
+             data.requestedAt >= 0 &&
+             data.mode is string &&
+             data.mode in ['SYNC_SEP', 'CHECK_STOCK'] &&
+             data.status is string &&
+             data.status in ['PENDING', 'RUNNING', 'DONE', 'ERROR'] &&
+             data.handledAt is int &&
+             data.handledAt >= 0;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /shops/{shopId} {
+      allow read: if isSyncAccount() && isAllowedShop(shopId);
+      allow create: if isSyncAccount() &&
+                       isAllowedShop(shopId) &&
+                       isValidShopSnapshot(request.resource.data);
+      allow update: if isSyncAccount() &&
+                       isAllowedShop(shopId) &&
+                       isValidShopSnapshot(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /sync_requests/{shopId} {
+      allow get: if isSyncAccount() && isAllowedShop(shopId);
+      allow list: if false;
+      allow create: if isSyncAccount() &&
+                       isAllowedShop(shopId) &&
+                       isValidSyncRequest(request.resource.data);
+      allow update: if isSyncAccount() &&
+                       isAllowedShop(shopId) &&
+                       isValidSyncRequest(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Default deny all unmatched paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
