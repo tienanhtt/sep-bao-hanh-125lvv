@@ -95,7 +95,7 @@ service cloud.firestore {
              data.requestedAt is int &&
              data.requestedAt >= 0 &&
              data.mode is string &&
-             data.mode in ['SYNC_SEP', 'CHECK_STOCK'] &&
+             data.mode in ['SYNC_SEP', 'CHECK_STOCK', 'RUN_WORK_CHECK', 'RUN_COURSES_CHECK'] &&
              data.status is string &&
              data.status in ['PENDING', 'RUNNING', 'DONE', 'ERROR'] &&
              data.handledAt is int &&

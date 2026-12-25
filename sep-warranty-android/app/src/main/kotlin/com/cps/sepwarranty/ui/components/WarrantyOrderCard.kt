@@ -239,9 +239,11 @@ fun WarrantyOrderCard(
                 }
 
                 // Compact operational alert badges + personal note preview
+                val isExchangeIncompleteSep = item.raw.larkNote.contains("CHƯA HOÀN THÀNH TRÊN SEP", ignoreCase = true)
                 val hasVisibleCardTags = item.hasDelay3dAlert ||
                     item.isNeedSoFollowup ||
                     item.isZaloNew ||
+                    isExchangeIncompleteSep ||
                     (item.chartBucket == ChartBucket.READY_RETURN && item.isShopExchangeNew)
                 if (hasVisibleCardTags || item.note.personalNote.isNotBlank()) {
                     Spacer(modifier = Modifier.height(6.dp))
@@ -250,6 +252,9 @@ fun WarrantyOrderCard(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
+                            if (isExchangeIncompleteSep) {
+                                MiniTag("⚠ Đổi lỗi chưa HT trên SEP", StatusWarning)
+                            }
                             if (item.chartBucket == ChartBucket.READY_RETURN && item.isShopExchangeNew) {
                                 MiniTag("Đổi mới tại Shop", StatusShopExchange)
                                 when (item.raw.stockStatus) {
@@ -364,8 +369,10 @@ fun WarrantyOrderCard(
                             )
                         }
                     }
-                } else if (item.isNeedSoFollowup) {
-                    // Conditional Submit hỏi PBH button: lights up ONLY when eligible (>5N/>7N LV & no SEP/Lark info)
+                } else if (item.isNeedSoFollowup || item.raw.larkSubmittedAt.isNotBlank() || item.note.submittedAtText.isNotBlank()) {
+                    // Conditional Submit hỏi PBH button: switches to "Đã submit" when asked in PBH_125LVV_HCM or clicked
+                    val subAt = item.raw.larkSubmittedAt.ifBlank { item.note.submittedAtText }
+                    val isAlreadySubmitted = subAt.isNotBlank()
                     Spacer(modifier = Modifier.height(8.dp))
                     FilledTonalButton(
                         onClick = { onSubmitPbh(item) },
@@ -374,7 +381,7 @@ fun WarrantyOrderCard(
                             .height(34.dp),
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = AlertAskPbhColor,
+                            containerColor = if (isAlreadySubmitted) Color(0xFF0F766E) else AlertAskPbhColor,
                             contentColor = Color.White
                         ),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp)
@@ -386,8 +393,8 @@ fun WarrantyOrderCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (item.note.submittedAtText.isNotBlank()) {
-                                "Submit hỏi PBH (đã bấm ${item.note.submittedAtText})"
+                            text = if (isAlreadySubmitted) {
+                                "✓ Đã submit hỏi PBH ($subAt)"
                             } else {
                                 "Submit hỏi PBH (Copy SO & mở Form)"
                             },

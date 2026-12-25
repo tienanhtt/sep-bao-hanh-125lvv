@@ -1,7 +1,8 @@
 ﻿param(
   [string]$GroupName = 'PBH_125LVV_HCM',
   [string]$CachePath = 'C:\Users\ASUS\.gemini\antigravity\scratch\sep-analyzer\lark_pbh_cache.json',
-  [int]$RetentionDays = 30
+  [int]$RetentionDays = 30,
+  [switch]$SilentOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -81,39 +82,71 @@ if ($renderHwnds.Count -ge 2) {
   }
 }
 
-# Only invoke Quick Search if $GroupName is NOT already the active chat
-if (-not $alreadyOpen) {
+# Only invoke Quick Search if $GroupName is NOT already the active chat AND not in -SilentOnly mode
+if (-not $alreadyOpen -and -not $SilentOnly) {
+  [LarkWinHelper]::SwitchToThisWindow($mainHwnd, $true)
+  [LarkWinHelper]::SetForegroundWindow($mainHwnd) | Out-Null
+  Start-Sleep -Milliseconds 250
   $mainRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
   $searchCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Search (Ctrl＋K)')
   $searchBtn = $mainRoot.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $searchCond)
   if ($searchBtn) {
     try { $searchBtn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch {}
-    Start-Sleep -Milliseconds 450
-    [System.Windows.Forms.SendKeys]::SendWait($GroupName)
-    Start-Sleep -Milliseconds 900
-    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-    Start-Sleep -Milliseconds 1400
+  } else {
+    [System.Windows.Forms.SendKeys]::SendWait('^k')
   }
+  Start-Sleep -Milliseconds 500
+  # Use Clipboard + Ctrl+V so Vietnamese characters (Nhập cũ - Đổi lỗi) never get mangled by SendKeys
+  for ($r = 0; $r -lt 5; $r++) {
+    try { [System.Windows.Forms.Clipboard]::SetDataObject($GroupName, $true, 5, 80); break } catch { Start-Sleep -Milliseconds 100 }
+  }
+  Start-Sleep -Milliseconds 80
+  [System.Windows.Forms.SendKeys]::SendWait('^a^v')
+  Start-Sleep -Milliseconds 1100
+  [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+  Start-Sleep -Milliseconds 1500
 }
 
-# Step 2: Read the active chat pane ($renderHwnds[-1])
+# Step 2: Read the active chat pane ($renderHwnds[-1]) — including 2 PageUp scrolls to capture recent history
 $renderHwnds = [LarkWinHelper]::GetVisibleRenderHwnds($mainHwnd)
 $chatHwnd = $renderHwnds[-1]
 $chatTexts = New-Object 'System.Collections.Generic.List[string]'
+$seenLines = New-Object 'System.Collections.Generic.HashSet[string]'
 if ($chatHwnd -and $chatHwnd -ne $sidebarHwnd) {
-  $root = [System.Windows.Automation.AutomationElement]::FromHandle($chatHwnd)
-  $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
   $hasGroupHeader = $false
-  $buf = New-Object 'System.Collections.Generic.List[string]'
-  for ($i = 0; $i -lt $all.Count; $i++) {
-    $nm = $all[$i].Current.Name
-    if ([string]::IsNullOrWhiteSpace($nm)) { continue }
-    $t = $nm.Trim()
-    if ($i -lt 25 -and $t -eq $GroupName) { $hasGroupHeader = $true }
-    $buf.Add($t)
+  $readPaneOnce = {
+    $rRoot = [System.Windows.Automation.AutomationElement]::FromHandle($chatHwnd)
+    $rAll = $rRoot.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    $localBuf = New-Object 'System.Collections.Generic.List[string]'
+    $hdrOk = $false
+    for ($idx = 0; $idx -lt $rAll.Count; $idx++) {
+      $nm = $rAll[$idx].Current.Name
+      if ([string]::IsNullOrWhiteSpace($nm)) { continue }
+      $t = $nm.Trim()
+      if ($idx -lt 25 -and $t -eq $GroupName) { $hdrOk = $true }
+      $localBuf.Add($t)
+    }
+    return [pscustomobject]@{ HeaderOk = $hdrOk; Lines = $localBuf }
   }
-  if ($hasGroupHeader) {
-    foreach ($line in $buf) { $chatTexts.Add($line) }
+
+  $pass0 = & $readPaneOnce
+  if ($pass0.HeaderOk) {
+    $hasGroupHeader = $true
+    foreach ($ln in $pass0.Lines) { if ($seenLines.Add($ln)) { $chatTexts.Add($ln) } }
+    if (-not $SilentOnly) {
+      $cr = New-Object LarkWinHelper+RECT
+      if ([LarkWinHelper]::GetWindowRect($chatHwnd, [ref]$cr)) {
+        [LarkWinHelper]::ClickAt([int]($cr.Left + ($cr.Right - $cr.Left) / 2), [int]($cr.Top + ($cr.Bottom - $cr.Top) / 2))
+        Start-Sleep -Milliseconds 200
+        for ($pg = 0; $pg -lt 2; $pg++) {
+          [System.Windows.Forms.SendKeys]::SendWait('{PGUP}')
+          Start-Sleep -Milliseconds 600
+          $passUp = & $readPaneOnce
+          foreach ($ln in $passUp.Lines) { if ($seenLines.Add($ln)) { $chatTexts.Add($ln) } }
+        }
+        [System.Windows.Forms.SendKeys]::SendWait('{END}')
+      }
+    }
   }
 }
 

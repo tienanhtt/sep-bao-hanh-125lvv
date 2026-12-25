@@ -224,14 +224,32 @@ $cols = [int[]]@(0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 26, 27, 51, 53, 54, 76, 77, 
 $rawRows = [SepReaderV4]::ReadColumns($grid, $cols)
 $today = if ($AsOfDate) { [datetime]::Parse($AsOfDate) } else { Get-Date }
 
-# Load Lark PBH_125LVV_HCM items (auto-cache & reuse lark_pbh_latest.json from daily check)
-$larkCachePath = Join-Path $PSScriptRoot 'lark_pbh_latest.json'
-if ($LarkJsonPath -and (Test-Path $LarkJsonPath)) {
-  if ((Resolve-Path $LarkJsonPath).Path -ne $larkCachePath) {
-    Copy-Item -Force $LarkJsonPath $larkCachePath -ErrorAction SilentlyContinue
+# Load Lark PBH_125LVV_HCM + 125LVV _ NHẬP CŨ - ĐỔI LỖI directly from Lark Desktop cache — ZERO web browser / ZERO AI tokens
+$larkDesktopCache = Join-Path $PSScriptRoot 'lark_pbh_cache.json'
+$larkDoiLoiCache  = Join-Path $PSScriptRoot 'lark_doi_loi_cache.json'
+$larkLegacyCache  = Join-Path $PSScriptRoot 'lark_pbh_latest.json'
+$readLarkScript   = Join-Path $PSScriptRoot 'read_lark_pbh.ps1'
+$larkRunning = $null -ne (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^Lark$|^Feishu$' -and $_.MainWindowHandle -ne 0 } | Select-Object -First 1)
+if (-not $LarkJsonPath -or -not (Test-Path $LarkJsonPath)) {
+  $cacheStale = (-not (Test-Path $larkDesktopCache)) -or (((Get-Date) - (Get-Item $larkDesktopCache).LastWriteTime).TotalMinutes -gt 30)
+  if ($cacheStale -and $larkRunning -and (Test-Path $readLarkScript)) {
+    try { & $readLarkScript -GroupName 'PBH_125LVV_HCM' -CachePath $larkDesktopCache | Out-Null } catch {}
   }
-} elseif (Test-Path $larkCachePath) {
-  $LarkJsonPath = $larkCachePath
+  if (Test-Path $larkDesktopCache) { $LarkJsonPath = $larkDesktopCache }
+  elseif (Test-Path $larkLegacyCache) { $LarkJsonPath = $larkLegacyCache }
+}
+$doiLoiStale = (-not (Test-Path $larkDoiLoiCache)) -or (((Get-Date) - (Get-Item $larkDoiLoiCache).LastWriteTime).TotalMinutes -gt 30)
+if ($doiLoiStale -and $larkRunning -and (Test-Path $readLarkScript)) {
+  try { & $readLarkScript -GroupName '125LVV _ NHẬP CŨ - ĐỔI LỖI' -CachePath $larkDoiLoiCache | Out-Null } catch {}
+}
+$larkDoiLoiBySo = @{}
+if (Test-Path $larkDoiLoiCache) {
+  try {
+    $dl = Get-Content $larkDoiLoiCache -Raw -Encoding utf8 | ConvertFrom-Json
+    foreach ($dItem in $dl.items) {
+      if ($dItem.so) { $larkDoiLoiBySo[$dItem.so.ToUpper()] = $dItem }
+    }
+  } catch {}
 }
 $larkBySo = @{}
 $larkSec2 = @()
@@ -357,8 +375,40 @@ foreach ($r in $rawRows) {
 
   # Lark self-DM SO follow-up (>7d or >5d biz days AND missing repair info)
   $hasSepRepairInfo = Test-HasFaultOrRepairInfo $r[7]
-  $hasLarkRepairUpdate = $hasLarkInfo -and ($larkBySo[$soKey].section -eq 2 -or ($larkBySo[$soKey].note -and $larkBySo[$soKey].note -notmatch '(?i)ngoại quan'))
+  $larkSubmittedAt = ''
+  if ($hasLarkInfo) {
+    $lItem = $larkBySo[$soKey]
+    $lNoteStr = if ($lItem.note) { [string]$lItem.note } else { '' }
+    if ($lItem.submitted_at) {
+      $larkSubmittedAt = [string]$lItem.submitted_at
+    } elseif ($lNoteStr -match '(?i)ĐÃ TÌM THẤY THÔNG TIN|THÔNG TIN SO:|Thời gian record:') {
+      if ($lNoteStr -match 'Thời gian record:\s*(\d{2}:\d{2})(?::\d{2})?\s*(\d{2}/\d{2})') {
+        $larkSubmittedAt = "$($Matches[2]) $($Matches[1])"
+      } elseif ($lItem.time -and ([string]$lItem.time) -match '(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})') {
+        $larkSubmittedAt = "$($Matches[3])/$($Matches[2]) $($Matches[4])"
+      } elseif ($lItem.time) {
+        $larkSubmittedAt = [string]$lItem.time
+      } else {
+        $larkSubmittedAt = 'Group PBH'
+      }
+    }
+  }
+  $hasLarkRepairUpdate = $hasLarkInfo -and ($larkBySo[$soKey].section -eq 2 -or ($larkBySo[$soKey].note -and $larkBySo[$soKey].note -notmatch '(?i)ngoại quan|đã hỏi|đã submit'))
   $needLarkSoFollowup = $inTargetStatus -and ($viTri -ne $TRANSIT_TO_SHOP) -and ($viTri -ne $SHOP_LOC) -and ($null -ne $bizDays) -and ($bizDays -gt $missingInfoThreshold) -and (-not $hasSepRepairInfo) -and (-not $hasLarkRepairUpdate) -and (-not $skipFormSoSet.Contains($soKey))
+
+  $rawLarkNote = if ($hasLarkInfo -and $larkBySo[$soKey].note) { [string]$larkBySo[$soKey].note } else { '' }
+  $hasDoiLoiGroup = $larkDoiLoiBySo.ContainsKey($soKey)
+  if ($hasDoiLoiGroup) {
+    $dlNote = "[Nhập cũ - Đổi lỗi] $($larkDoiLoiBySo[$soKey].note)"
+    $rawLarkNote = if ($rawLarkNote) { "$rawLarkNote | $dlNote" } else { $dlNote }
+  }
+  $exCheckNorm = (("$($r[7]) $ghiChuPbh $rawLarkNote").Normalize([System.Text.NormalizationForm]::FormC)) -replace "[\u200B\u200C]", ""
+  $hasExchangeInfoOnLark = $hasDoiLoiGroup -or ($exCheckNorm.ToLowerInvariant() -match '(shop\s*(test\s*lại\s*đúng\s*lỗi\s*)?đổi\s*mới|đổi\s*mới\s*(cho\s*khách|tại\s*shop)|thông\s*tin\s*đổi\s*lỗi\s*từ\s*pbh|chờ\s*đổi\s*lỗi|yêu\s*cầu\s*shop\s*đổi)')
+  $exchangeNotCompletedSep = $hasExchangeInfoOnLark -and ($trangThai -ne 'Hoàn thành') -and (-not $daTraKhach)
+  if ($exchangeNotCompletedSep) {
+    $warnPrefix = '⚠️ ĐÃ CÓ THÔNG TIN ĐỔI LỖI TRÊN LARK — CHƯA HOÀN THÀNH TRÊN SEP!'
+    $rawLarkNote = if ($rawLarkNote) { "$warnPrefix | $rawLarkNote" } else { $warnPrefix }
+  }
 
   $rec = [pscustomobject]@{
     tt = $r[0]; so = $so; imei = $r[1]; ngay_tn = $r[2]; hen_khach = $r[3]
@@ -367,7 +417,9 @@ foreach ($r in $rawRows) {
     ngay_xuat_ban = $ngayXuatBan; ngay_chuyen = $r[14]; da_tra_khach = $daTraKhach
     ngay_ttbh_tra = $r[16]; ngay_shop_nhan = $r[17]
     lark_return_date = if ($hasLarkInfo -and $larkBySo[$soKey].return_date) { $larkBySo[$soKey].return_date } else { '' }
-    lark_note = if ($hasLarkInfo -and $larkBySo[$soKey].note) { [string]$larkBySo[$soKey].note } else { '' }
+    lark_note = $rawLarkNote
+    lark_submitted_at = $larkSubmittedAt
+    exchange_not_completed_sep = $exchangeNotCompletedSep
     has_lark_info = $hasLarkInfo
     has_lark_repair_update = $hasLarkRepairUpdate
     skip_form_followup = $skipFormSoSet.Contains($soKey)
@@ -654,6 +706,8 @@ $androidOrders = @($records | Where-Object {
     ghi_chu_pbh = $_.ghi_chu_pbh; ngay_xuat_ban = $_.ngay_xuat_ban; ngay_chuyen = $_.ngay_chuyen; da_tra_khach = $_.da_tra_khach
     ngay_ttbh_tra = $_.ngay_ttbh_tra; ngay_shop_nhan = $_.ngay_shop_nhan; zalo_new = $_.zalo_new
     return_date_src = $_.return_date_src; lark_return_date = $_.lark_return_date; lark_note = $_.lark_note
+    lark_submitted_at = $_.lark_submitted_at
+    exchange_not_completed_sep = [bool]$_.exchange_not_completed_sep
     has_lark_info = $_.has_lark_info; has_lark_repair_update = $_.has_lark_repair_update
     skip_form_followup = $_.skip_form_followup
     stock_status = if ($stInfo) { [string]$stInfo.stock_status } else { '' }

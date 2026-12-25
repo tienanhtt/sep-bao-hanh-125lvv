@@ -49,6 +49,7 @@ data class SyncedOrderDto(
     @SerialName("return_date_src") val returnDateSrc: String = "",
     @SerialName("lark_return_date") val larkReturnDate: String = "",
     @SerialName("lark_note") val larkNote: String = "",
+    @SerialName("lark_submitted_at") val larkSubmittedAt: String = "",
     @SerialName("has_lark_info") val hasLarkInfo: Boolean = false,
     @SerialName("has_lark_repair_update") val hasLarkRepairUpdate: Boolean = false,
     @SerialName("skip_form_followup") val skipFormFollowup: Boolean = false,
@@ -83,6 +84,7 @@ data class SyncedOrderDto(
         returnDateSrc = returnDateSrc,
         larkReturnDate = larkReturnDate,
         larkNote = larkNote,
+        larkSubmittedAt = larkSubmittedAt,
         hasLarkInfo = hasLarkInfo,
         hasLarkRepairUpdate = hasLarkRepairUpdate,
         skipFormFollowup = skipFormFollowup,
@@ -203,8 +205,8 @@ class FirestoreSyncClient {
 
             var pcCompleted = false
             if (patchCode in 200..299) {
-                // 2. Poll up to 75s for PC to pick up & finish running SEP (if still PENDING after 18s, PC is offline)
-                val maxWaitMs = if (mode == "CHECK_STOCK") 85_000L else 60_000L
+                // 2. Poll up to 95s for PC to pick up & finish running SEP/Courses (if still PENDING after 18s, PC is offline)
+                val maxWaitMs = if (mode == "SYNC_SEP") 60_000L else 95_000L
                 val startMs = System.currentTimeMillis()
                 while (System.currentTimeMillis() - startMs < maxWaitMs) {
                     Thread.sleep(2500L)

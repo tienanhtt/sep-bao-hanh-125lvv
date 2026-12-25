@@ -42,6 +42,7 @@ data class WarrantyOrderEntity(
     val returnDateSrc: String = "",
     val larkReturnDate: String = "",
     val larkNote: String = "",
+    val larkSubmittedAt: String = "",
     val hasLarkInfo: Boolean = false,
     val hasLarkRepairUpdate: Boolean = false,
     val skipFormFollowup: Boolean = false,
@@ -77,6 +78,7 @@ data class WarrantyOrderEntity(
         returnDateSrc = returnDateSrc,
         larkReturnDate = larkReturnDate,
         larkNote = larkNote,
+        larkSubmittedAt = larkSubmittedAt,
         hasLarkInfo = hasLarkInfo,
         hasLarkRepairUpdate = hasLarkRepairUpdate,
         skipFormFollowup = skipFormFollowup,
@@ -114,6 +116,7 @@ data class WarrantyOrderEntity(
             returnDateSrc = d.returnDateSrc,
             larkReturnDate = d.larkReturnDate,
             larkNote = d.larkNote,
+            larkSubmittedAt = d.larkSubmittedAt,
             hasLarkInfo = d.hasLarkInfo,
             hasLarkRepairUpdate = d.hasLarkRepairUpdate,
             skipFormFollowup = d.skipFormFollowup,
@@ -223,7 +226,7 @@ interface WarrantyDao {
 
 @Database(
     entities = [WarrantyOrderEntity::class, LocalNoteEntity::class, CustomHolidayEntity::class],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class WarrantyDatabase : RoomDatabase() {
@@ -280,6 +283,12 @@ abstract class WarrantyDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE warranty_orders ADD COLUMN larkSubmittedAt TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): WarrantyDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -287,7 +296,7 @@ abstract class WarrantyDatabase : RoomDatabase() {
                     WarrantyDatabase::class.java,
                     "sep_warranty.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .build().also { INSTANCE = it }
             }
         }

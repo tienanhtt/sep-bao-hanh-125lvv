@@ -1,5 +1,5 @@
 ﻿param(
-  [string[]]$TabKeywords = @('Khóa học', 'Training', 'HaraWorks', 'deploy', 'Lark'),
+  [string[]]$TabKeywords = @('HaraWorks', 'deploy', 'tasks.haraworks'),
   [string]$OutPath = 'C:\Users\ASUS\.gemini\antigravity\scratch\sep-analyzer\chrome_tabs_text.txt'
 )
 

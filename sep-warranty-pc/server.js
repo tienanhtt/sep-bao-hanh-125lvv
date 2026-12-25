@@ -142,7 +142,40 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
       return fs.createReadStream(imgPath).pipe(res);
     }
-    res.writeHead(404);
+    if (req.method === 'POST' && url.pathname === '/api/run-work-check') {
+    if (sepBusy) return sendJson(res, 409, { ok: false, error: 'Đang có thao tác SEP khác chạy, vui lòng đợi vài giây...' });
+    sepBusy = true;
+    try {
+      const workScript = path.join(ANALYZER_DIR, 'run_manual_work_check.ps1');
+      const out = await runPowerShell(workScript, ['-ShiftLabel', 'KT CÔNG VIỆC']);
+      const orders = readJsonSafe(ORDERS_PATH, []);
+      const now = new Date();
+      const updatedAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const meta = { updatedAt, shiftLabel: 'KT CÔNG VIỆC (PC APP)', count: orders.length };
+      writeJsonSafe(META_PATH, meta);
+      return sendJson(res, 200, { ok: true, output: out, ...meta, orders });
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: e.message });
+    } finally {
+      sepBusy = false;
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/run-courses-check') {
+    if (sepBusy) return sendJson(res, 409, { ok: false, error: 'Đang có thao tác khác chạy, vui lòng đợi vài giây...' });
+    sepBusy = true;
+    try {
+      const courseScript = path.join(ANALYZER_DIR, 'run_manual_courses_check.ps1');
+      const out = await runPowerShell(courseScript, []);
+      return sendJson(res, 200, { ok: true, output: out });
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: e.message });
+    } finally {
+      sepBusy = false;
+    }
+  }
+
+  res.writeHead(404);
     return res.end();
   }
 
@@ -233,6 +266,39 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/run-work-check') {
+    if (sepBusy) return sendJson(res, 409, { ok: false, error: 'Đang có thao tác SEP khác chạy, vui lòng đợi vài giây...' });
+    sepBusy = true;
+    try {
+      const workScript = path.join(ANALYZER_DIR, 'run_manual_work_check.ps1');
+      const out = await runPowerShell(workScript, ['-ShiftLabel', 'KT CÔNG VIỆC']);
+      const orders = readJsonSafe(ORDERS_PATH, []);
+      const now = new Date();
+      const updatedAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const meta = { updatedAt, shiftLabel: 'KT CÔNG VIỆC (PC APP)', count: orders.length };
+      writeJsonSafe(META_PATH, meta);
+      return sendJson(res, 200, { ok: true, output: out, ...meta, orders });
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: e.message });
+    } finally {
+      sepBusy = false;
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/run-courses-check') {
+    if (sepBusy) return sendJson(res, 409, { ok: false, error: 'Đang có thao tác khác chạy, vui lòng đợi vài giây...' });
+    sepBusy = true;
+    try {
+      const courseScript = path.join(ANALYZER_DIR, 'run_manual_courses_check.ps1');
+      const out = await runPowerShell(courseScript, []);
+      return sendJson(res, 200, { ok: true, output: out });
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: e.message });
+    } finally {
+      sepBusy = false;
+    }
+  }
+
   res.writeHead(404);
   res.end('Not Found');
 });
@@ -308,6 +374,12 @@ async function pollRemoteSyncRequests() {
       if (mode === 'CHECK_STOCK') {
         await runPowerShell(refreshScript, ['-MonthsBack', '12', '-ClearSoAndImei']);
         await runPowerShell(analyzeScript, ['-ShiftLabel', 'REMOTE KHO', '-CheckStock']);
+      } else if (mode === 'RUN_WORK_CHECK') {
+        const workScript = path.join(ANALYZER_DIR, 'run_manual_work_check.ps1');
+        await runPowerShell(workScript, ['-ShiftLabel', 'REMOTE KT CV']);
+      } else if (mode === 'RUN_COURSES_CHECK') {
+        const courseScript = path.join(ANALYZER_DIR, 'run_manual_courses_check.ps1');
+        await runPowerShell(courseScript, []);
       } else {
         await runPowerShell(refreshScript, ['-MonthsBack', '12', '-ClearSoAndImei']);
         await runPowerShell(analyzeScript, ['-ShiftLabel', 'REMOTE APP']);

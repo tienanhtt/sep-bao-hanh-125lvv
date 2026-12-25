@@ -268,11 +268,15 @@ fun OrderDetailSheet(
                     )
                 }
             } else {
-                // Conditional Submit hỏi PBH section (lights up ONLY when eligible, auto-disables when SEP/Lark has info)
+                // Conditional Submit hỏi PBH section (switches to "Đã submit" when asked in PBH_125LVV_HCM or clicked)
                 val thresholdDays = if (item.isShortSla) 5 else 7
+                val subAt = item.raw.larkSubmittedAt.ifBlank { item.note.submittedAtText }
+                val isAlreadySubmitted = subAt.isNotBlank()
                 val submitReason = when {
-                    item.isNeedSoFollowup && item.note.submittedAtText.isNotBlank() ->
-                        "Đủ điều kiện (chưa có TT >${thresholdDays}N LV) • Đã bấm lúc ${item.note.submittedAtText}"
+                    item.raw.larkSubmittedAt.isNotBlank() ->
+                        "Đã có tin nhắn hỏi trên group PBH_125LVV_HCM lúc ${item.raw.larkSubmittedAt} (bấm lại nếu cần gửi nhắc)"
+                    item.note.submittedAtText.isNotBlank() ->
+                        "Đã bấm submit lúc ${item.note.submittedAtText} (bấm lại nếu cần mở Form)"
                     item.isNeedSoFollowup ->
                         "Đủ điều kiện (chưa có TT trên SEP/Lark quá >${thresholdDays}N LV) — Bấm để tự copy SO & mở Form Lark"
                     item.hasSepOrLarkInfo ->
@@ -285,30 +289,38 @@ fun OrderDetailSheet(
 
                 Button(
                     onClick = { onSubmitPbh(item) },
-                    enabled = item.isNeedSoFollowup,
+                    enabled = item.isNeedSoFollowup || isAlreadySubmitted,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = AlertAskPbhColor,
+                        containerColor = if (isAlreadySubmitted) Color(0xFF0F766E) else AlertAskPbhColor,
                         contentColor = Color.White,
                         disabledContainerColor = Color(0xFFCBD5E1),
                         disabledContentColor = Color(0xFF64748B)
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Send,
+                        imageVector = if (isAlreadySubmitted) Icons.Outlined.Check else Icons.AutoMirrored.Outlined.Send,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (item.isNeedSoFollowup) "Submit hỏi tình trạng PBH" else "Submit hỏi PBH (Không khả dụng)"
+                        text = when {
+                            isAlreadySubmitted -> "Đã submit hỏi PBH ($subAt)"
+                            item.isNeedSoFollowup -> "Submit hỏi tình trạng PBH"
+                            else -> "Submit hỏi PBH (Không khả dụng)"
+                        }
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = submitReason,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (item.isNeedSoFollowup) AlertAskPbhColor else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = when {
+                        isAlreadySubmitted -> Color(0xFF2DD4BF)
+                        item.isNeedSoFollowup -> AlertAskPbhColor
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
             }
 

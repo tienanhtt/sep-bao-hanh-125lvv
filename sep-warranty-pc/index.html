@@ -249,6 +249,8 @@
       </div>
     </div>
     <div class="header-actions">
+      <button id="btnWorkCheck" class="btn apple-press" style="background:rgba(16,185,129,0.2);border-color:rgba(52,211,153,0.45);color:#6EE7B7">📋 KT Công việc</button>
+      <button id="btnCoursesCheck" class="btn apple-press" style="background:rgba(139,92,246,0.2);border-color:rgba(167,139,250,0.45);color:#C4B5FD">🎓 KT Khóa học</button>
       <button id="btnCheckStock" class="btn apple-press" style="background:rgba(2,132,199,0.22);border-color:rgba(56,189,248,0.45);color:#7DD3FC">📦 Check tồn kho</button>
       <button id="btnSyncCloud" class="btn apple-press">☁ Tải từ Cloud</button>
       <button id="btnSyncSep" class="btn btn-primary apple-press">↻ Đồng bộ từ SEP</button>
@@ -619,7 +621,7 @@
         const pct = Math.min(100, Math.max(0, Math.round(((o.biz || 0) / o.slaMax) * 100)));
         const sel = state.selectedSo === o.raw.so;
         const hasMark = o.note.checkedFollowUp || o.note.checkedAskPbh || o.note.checkedZalo || o.note.personalNote;
-        const hasTags = o.hasDelay3d || o.needSubmit || o.isZaloNew || (o.bucket === "READY_RETURN" && o.isShopExchange);
+        const hasTags = o.hasDelay3d || o.needSubmit || o.isZaloNew || o.raw.exchange_not_completed_sep || (o.bucket === "READY_RETURN" && o.isShopExchange);
         return `<div data-so="${o.raw.so}" class="so-card apple-spring apple-press ${sel ? 'selected' : ''}">
           <div class="so-accent" style="background:${col}"></div>
           <div class="so-body">
@@ -641,6 +643,7 @@
               <span style="${(o.calToDue ?? 99) < 0 ? 'color:#F87171;font-weight:700' : ''}">Hẹn: ${(o.raw.hen_khach || '—').split(' ')[0]}</span>
             </div>
             ${hasTags ? `<div class="tag-row">
+              ${o.raw.exchange_not_completed_sep ? `<span class="mini-tag" style="background:#F9731626;color:#FB923C">⚠ Đổi lỗi chưa HT trên SEP</span>` : ""}
               ${(o.bucket === "READY_RETURN" && o.isShopExchange) ? `<span class="mini-tag" style="background:#0284C726;color:#38BDF8">Đổi mới tại Shop</span>` : ""}
               ${(o.bucket === "READY_RETURN" && o.isShopExchange && o.raw.stock_status === "IN_SHOP") ? `<span class="mini-tag" style="background:#16A34A26;color:#4ADE80">✓ Có hàng tại Shop (SL: ${o.raw.stock_shop_qty || 1})</span>` : ""}
               ${(o.bucket === "READY_RETURN" && o.isShopExchange && o.raw.stock_status === "OTHER_SHOPS") ? `<span class="mini-tag" style="background:#F9731626;color:#FB923C">⇄ Shop khác có hàng</span>` : ""}
@@ -665,8 +668,13 @@
                 return `<button data-req-stock="${o.raw.so}" class="submit-mini apple-press" style="background:#0284C7">📋 Xin hàng (Copy mẫu Lark)</button>`;
               }
               return "";
-            })() : (o.needSubmit
-              ? `<button data-submit="${o.raw.so}" class="submit-mini apple-press">➤ ${o.note.submittedAtText ? `Submit hỏi PBH (đã bấm ${o.note.submittedAtText})` : 'Submit hỏi PBH (Copy SO & mở Form)'}</button>`
+            })() : ((o.needSubmit || o.note.submittedAtText || o.raw.lark_submitted_at)
+              ? (() => {
+                  const subAt = o.raw.lark_submitted_at || o.note.submittedAtText || "";
+                  return subAt
+                    ? `<button data-submit="${o.raw.so}" class="submit-mini apple-press" style="background:#0F766E">✓ Đã submit hỏi PBH (${subAt})</button>`
+                    : `<button data-submit="${o.raw.so}" class="submit-mini apple-press">➤ Submit hỏi PBH (Copy SO & mở Form)</button>`;
+                })()
               : "")}
           </div>
         </div>`;
@@ -763,10 +771,20 @@
               : "Hiện chưa có shop nào có tồn khả dụng để xin hàng";
             return `<button id="dReqStockBtn" class="btn apple-press" style="justify-content:center;${canReq ? 'background:#0284C7;border-color:#0EA5E9;color:#fff' : 'background:#CBD5E1;border-color:#CBD5E1;color:#64748B;cursor:not-allowed'}" ${canReq ? '' : 'disabled'}>${btnText}</button>
               <div style="font-size:11.5px;color:${canReq ? '#38BDF8' : 'var(--muted)'}">${reason}</div>`;
-          })() : `<button id="dSubmitBtn" class="btn apple-press" style="justify-content:center;${item.needSubmit ? 'background:#7C3AED;border-color:#8B5CF6;color:#fff' : 'background:#CBD5E1;border-color:#CBD5E1;color:#64748B;cursor:not-allowed'}" ${item.needSubmit ? '' : 'disabled'}>
-            ${item.needSubmit ? '➤ Submit hỏi tình trạng PBH' : 'Submit hỏi PBH (Tự tắt)'}
-          </button>
-          <div style="font-size:11.5px;color:${item.needSubmit ? '#C4B5FD' : 'var(--muted)'}">${submitReason}</div>`}
+          })() : (() => {
+            const subAt = item.raw.lark_submitted_at || item.note.submittedAtText || "";
+            if (subAt) {
+              const subMsg = item.raw.lark_submitted_at
+                ? `Đã có tin nhắn hỏi trên group PBH_125LVV_HCM lúc ${subAt} (bấm lại nếu cần gửi nhắc)`
+                : `Đã bấm submit lúc ${subAt} (bấm lại nếu cần mở Form)`;
+              return `<button id="dSubmitBtn" class="btn apple-press" style="justify-content:center;background:#0F766E;border-color:#14B8A6;color:#fff">✓ Đã submit hỏi PBH (${subAt})</button>
+                <div style="font-size:11.5px;color:#2DD4BF">${subMsg}</div>`;
+            }
+            return `<button id="dSubmitBtn" class="btn apple-press" style="justify-content:center;${item.needSubmit ? 'background:#7C3AED;border-color:#8B5CF6;color:#fff' : 'background:#CBD5E1;border-color:#CBD5E1;color:#64748B;cursor:not-allowed'}" ${item.needSubmit ? '' : 'disabled'}>
+              ${item.needSubmit ? '➤ Submit hỏi tình trạng PBH' : 'Submit hỏi PBH (Tự tắt)'}
+            </button>
+            <div style="font-size:11.5px;color:${item.needSubmit ? '#C4B5FD' : 'var(--muted)'}">${submitReason}</div>`;
+          })()}
         </div>
         <div class="section-div">
           <div style="font-size:12.5px;font-weight:700;color:#fff">Đánh dấu & Ghi chú ngoài ca</div>
@@ -780,7 +798,7 @@
       if (item.isShopExchange && (item.raw.stock_status === "OTHER_SHOPS" || item.note.stockRequestedAt || item.raw.stock_requested_by) && item.raw.stock_status !== "IN_SHOP") {
         const reqBtn = document.getElementById("dReqStockBtn");
         if (reqBtn) reqBtn.onclick = () => handleRequestStock(item);
-      } else if (item.needSubmit) {
+      } else if (item.needSubmit || item.raw.lark_submitted_at || item.note.submittedAtText) {
         const subBtn = document.getElementById("dSubmitBtn");
         if (subBtn) subBtn.onclick = () => handleSubmitPbh(item);
       }
@@ -808,6 +826,31 @@
       syncMeta = r.meta || {};
       render();
     }
+
+    document.getElementById("btnWorkCheck").onclick = async () => {
+      const btn = document.getElementById("btnWorkCheck");
+      btn.disabled = true; btn.textContent = "⏳ Đang KT Công việc...";
+      try {
+        const r = await fetch('/api/run-work-check', { method: 'POST' }).then(x => x.json());
+        if (!r.ok) throw new Error(r.error);
+        rawOrders = r.orders || rawOrders;
+        syncMeta = { updatedAt: r.updatedAt, shiftLabel: r.shiftLabel };
+        render();
+        showToast("Đã chạy Kiểm tra định kỳ công việc & gửi báo cáo Telegram!");
+      } catch (e) { showToast(`Lỗi KT Công việc: ${e.message}`); }
+      finally { btn.disabled = false; btn.textContent = "📋 KT Công việc"; }
+    };
+
+    document.getElementById("btnCoursesCheck").onclick = async () => {
+      const btn = document.getElementById("btnCoursesCheck");
+      btn.disabled = true; btn.textContent = "⏳ Đang KT Khóa học...";
+      try {
+        const r = await fetch('/api/run-courses-check', { method: 'POST' }).then(x => x.json());
+        if (!r.ok) throw new Error(r.error);
+        showToast("Đã chạy Kiểm tra khóa học Lark & gửi báo cáo Telegram!");
+      } catch (e) { showToast(`Lỗi KT Khóa học: ${e.message}`); }
+      finally { btn.disabled = false; btn.textContent = "🎓 KT Khóa học"; }
+    };
 
     document.getElementById("btnCheckStock").onclick = async () => {
       const btn = document.getElementById("btnCheckStock");

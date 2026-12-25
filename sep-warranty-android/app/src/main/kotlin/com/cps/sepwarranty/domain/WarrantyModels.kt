@@ -53,6 +53,7 @@ data class WarrantyOrderRaw(
     val returnDateSrc: String = "",
     val larkReturnDate: String = "",
     val larkNote: String = "",
+    val larkSubmittedAt: String = "",
     val hasLarkInfo: Boolean = false,
     val hasLarkRepairUpdate: Boolean = false,
     val skipFormFollowup: Boolean = false,

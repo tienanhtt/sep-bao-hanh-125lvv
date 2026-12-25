@@ -22,8 +22,8 @@ android {
     applicationId = "com.cps.sepwarranty"
     minSdk = 26
     targetSdk = 35
-    versionCode = 8
-    versionName = "1.5.2"
+    versionCode = 9
+    versionName = "1.6.0"
 
     buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${propOrEmpty("firebase.projectId")}\"")
     buildConfigField("String", "FIREBASE_WEB_API_KEY", "\"${propOrEmpty("firebase.webApiKey")}\"")

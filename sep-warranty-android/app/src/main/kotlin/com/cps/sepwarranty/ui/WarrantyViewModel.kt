@@ -218,16 +218,22 @@ class WarrantyViewModel(application: Application) : AndroidViewModel(application
     fun requestManualSync(mode: String = "SYNC_SEP") {
         if (metaFlow.value.isSyncing) return
         viewModelScope.launch {
-            val label = if (mode == "CHECK_STOCK") "check tồn kho trên SEP" else "chạy SEP & đối chiếu Lark"
+            val label = when (mode) {
+                "CHECK_STOCK" -> "check tồn kho trên SEP"
+                "RUN_WORK_CHECK" -> "chạy Kiểm tra định kỳ công việc"
+                "RUN_COURSES_CHECK" -> "chạy Kiểm tra khóa học Lark"
+                else -> "chạy SEP & đối chiếu Lark"
+            }
             metaFlow.update { it.copy(isSyncing = true, snackbarMessage = "Đang gửi lệnh lên PC để $label...") }
             val result = repository.requestRemoteSyncAndFetch(mode)
             val (at, shift) = repository.getLastSyncMeta()
             result.onSuccess { (count, pcCompleted) ->
                 val msg = if (pcCompleted) {
-                    if (mode == "CHECK_STOCK") {
-                        "PC đã check tồn kho xong & trả về $count đơn mới nhất!"
-                    } else {
-                        "PC đã chạy SEP + Lark xong & trả về $count đơn mới nhất!"
+                    when (mode) {
+                        "CHECK_STOCK" -> "PC đã check tồn kho xong & trả về $count đơn mới nhất!"
+                        "RUN_WORK_CHECK" -> "PC đã chạy Kiểm tra công việc & gửi 3 tin Telegram!"
+                        "RUN_COURSES_CHECK" -> "PC đã chạy Kiểm tra khóa học Lark & gửi Telegram!"
+                        else -> "PC đã chạy SEP + Lark xong & trả về $count đơn mới nhất!"
                     }
                 } else {
                     "PC đang tắt/chưa phản hồi — đã tải $count đơn gần nhất từ Cloud"

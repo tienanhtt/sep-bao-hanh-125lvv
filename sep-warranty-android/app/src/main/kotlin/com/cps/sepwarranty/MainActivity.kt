@@ -324,6 +324,55 @@ fun SepWarrantyApp(vm: WarrantyViewModel = viewModel()) {
                 .padding(innerPadding)
                 .padding(horizontal = 12.dp)
         ) {
+            // Manual Trigger Quick Bar (0 AI tokens — triggers PC scripts & sends Telegram)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        vm.requestManualSync(mode = "RUN_WORK_CHECK")
+                    },
+                    enabled = !state.isSyncing,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        text = "📋 KT Công việc",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF34D399),
+                        maxLines = 1
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        vm.requestManualSync(mode = "RUN_COURSES_CHECK")
+                    },
+                    enabled = !state.isSyncing,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        text = "🎓 KT Khóa học",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFC4B5FD),
+                        maxLines = 1
+                    )
+                }
+            }
+
             // Top Half: Collapsible 5-Column Grouped Bar Chart + 3 Alert Chips
             WarrantyBarChartSection(
                 totalCount = state.allOrders.size,
