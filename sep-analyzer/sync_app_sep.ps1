@@ -608,6 +608,7 @@ if (Test-Path $stockCachePath) {
         if ($pk) {
           $stockByKey[$pk] = [pscustomobject]@{
             stock_status = $po.stock_status; stock_shop_qty = [int]$po.stock_shop_qty
+            stock_matched_sku = [string]$po.stock_matched_sku
             stock_sn_list = "$($po.stock_sn_list)"; stock_other_shops = "$($po.stock_other_shops)"
           }
         }
@@ -664,28 +665,13 @@ $androidOrders = @($records | Where-Object {
   $stInfo = if ($lookupKey -and $stockByKey.ContainsKey($lookupKey)) { $stockByKey[$lookupKey] } else { $null }
   $soUpper = "$($_.so)".Trim().ToUpper()
   $skuUpper = "$($_.ma_hang)".Trim().ToUpper()
-  $spUpper = "$($_.san_pham)".Trim().ToUpper()
   $matchedDonHang = $null
-  if ($donHangRequests.Count -gt 0) {
-    foreach ($dh in $donHangRequests) {
-      $dhSo = "$($dh.so)".Trim().ToUpper()
-      $dhSku = "$($dh.ma_hang)".Trim().ToUpper()
-      $dhSp = "$($dh.san_pham)".Trim().ToUpper()
-      $dhSnip = "$($dh.snippet)".Trim().ToUpper()
-      if ($dhSo) {
-        if ($dhSo -eq $soUpper -or $soUpper.EndsWith($dhSo)) {
-          $matchedDonHang = $dh
-          break
-        }
-      } else {
-        if (($dhSku -and $skuUpper -and $dhSku -eq $skuUpper) -or
-            ($dhSp.Length -ge 10 -and $spUpper -and ($spUpper.Contains($dhSp) -or $dhSp.Contains($spUpper))) -or
-            ($skuUpper -and $dhSnip.Contains($skuUpper)) -or
-            ($soUpper.Length -ge 6 -and $dhSnip.Contains($soUpper.Substring($soUpper.Length - 6)))) {
-          $matchedDonHang = $dh
-          break
-        }
-      }
+  foreach ($dh in $donHangRequests) {
+    $dhSo = "$($dh.so)".Trim().ToUpper()
+    $dhSku = "$($dh.ma_hang)".Trim().ToUpper()
+    if ($dhSo -eq $soUpper -and (!$dhSku -or $dhSku -eq $skuUpper)) {
+      $matchedDonHang = $dh
+      break
     }
   }
   $reqByText = if ($matchedDonHang) {
@@ -711,6 +697,7 @@ $androidOrders = @($records | Where-Object {
     has_lark_info = $_.has_lark_info; has_lark_repair_update = $_.has_lark_repair_update
     skip_form_followup = $_.skip_form_followup
     stock_status = if ($stInfo) { [string]$stInfo.stock_status } else { '' }
+    stock_matched_sku = if ($stInfo) { [string]$stInfo.stock_matched_sku } else { '' }
     stock_shop_qty = if ($stInfo) { [int]$stInfo.stock_shop_qty } else { 0 }
     stock_sn_list = if ($stInfo) { [string]$stInfo.stock_sn_list } else { '' }
     stock_other_shops = if ($stInfo) { [string]$stInfo.stock_other_shops } else { '' }
@@ -718,7 +705,20 @@ $androidOrders = @($records | Where-Object {
     stock_ack = $ackText
   }
 })
+# Preserve source-message links from the local Lark Desktop reader.
+$mergeLark = Join-Path $scriptDir 'merge_lark_results.ps1'
+if (Test-Path -LiteralPath $mergeLark) {
+  $androidOrders = @(& $mergeLark -Orders $androidOrders -CachePaths @($larkDesktopCache, $larkDoiLoiCache))
+}
 $androidJsonPath = Join-Path $scriptDir 'sep_android_latest.json'
+$sdtWorkerPath = Join-Path $scriptDir 'check_missing_sdt.ps1'
+if ($androidOrders.Count -gt 0 -and (Test-Path -LiteralPath $sdtWorkerPath)) {
+  try {
+    & $sdtWorkerPath -Orders $androidOrders -GridHwnd $grid -PreviousOrdersJsonPath $androidJsonPath
+  } catch {
+    Write-Warning "Không hoàn tất kiểm tra SĐT trên Tiếp nhận: $($_.Exception.Message)"
+  }
+}
 $androidJsonContent = if ($androidOrders.Count -eq 0) { '[]' } elseif ($androidOrders.Count -eq 1) { "[$($androidOrders[0] | ConvertTo-Json -Depth 4 -Compress)]" } else { $androidOrders | ConvertTo-Json -Depth 4 -Compress }
 [System.IO.File]::WriteAllText($androidJsonPath, $androidJsonContent, $utf8NoBom)
 

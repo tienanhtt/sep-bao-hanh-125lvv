@@ -758,6 +758,7 @@ if ($shopGrid) {
     if ($shopAvailQty -gt 0) {
       $results[$q.Key] = [pscustomobject]@{
         stock_status = 'IN_SHOP'
+        stock_matched_sku = if ($q.Sku) { $bestShopRow[0].Trim().ToUpper() } else { '' }
         stock_shop_qty = $shopAvailQty
         stock_sn_list = ''
         stock_other_shops = ''
@@ -799,6 +800,9 @@ if ($needV2List.Count -gt 0) {
 
     $otherShopsList = @()
     $v2TotalAvail = 0
+    $v2Here = 0
+    $verifiedV2Sku = ''
+    $matchedV2 = $null
     if ($v2Grid) {
       $v2Rows = [SepStockAuto]::ReadAllCells($v2Grid.Hwnd, $v2Grid.Headers.Length)
       $matchedV2 = $null
@@ -818,13 +822,16 @@ if ($needV2List.Count -gt 0) {
         }
       }
       if ($matchedV2) {
+        if ($q.Sku) { $verifiedV2Sku = $matchedV2[1].Trim().ToUpper() }
         $v2TotalAvail = Parse-IntQty $matchedV2[4]
         if ($v2TotalAvail -gt 0) {
           for ($ci = 5; $ci -lt [Math]::Min($matchedV2.Length, $v2Grid.Headers.Length); $ci++) {
             $qVal = Parse-IntQty $matchedV2[$ci]
             if ($qVal -gt 0) {
               $hName = $v2Grid.Headers[$ci]
-              if ($hName -notmatch $internalColsRegex) {
+              if ($hName -match '(?i)(?:^|[.\s_-])125LVV(?:$|[.\s_-])') {
+                $v2Here = [Math]::Max($v2Here,$qVal)
+              } elseif ($hName -notmatch $internalColsRegex) {
                 $otherShopsList += "$hName ($qVal)"
               }
             }
@@ -834,7 +841,15 @@ if ($needV2List.Count -gt 0) {
     }
 
     $shopTotalQty = if ($shopTotalByKey.ContainsKey($q.Key)) { $shopTotalByKey[$q.Key] } else { 0 }
-    if ($v2TotalAvail -gt 0 -and $otherShopsList.Count -gt 0) {
+    if ($v2Here -gt 0) {
+      $results[$q.Key] = [pscustomobject]@{
+        stock_status = 'IN_SHOP'
+        stock_matched_sku = $verifiedV2Sku
+        stock_shop_qty = $v2Here
+        stock_sn_list = ''
+        stock_other_shops = ''
+      }
+    } elseif ($v2TotalAvail -gt 0 -and $otherShopsList.Count -gt 0) {
       # Sort by proximity to CPS-HCM-Q09-125LVV (Thủ Đức / Q.9 / Q.2 -> TP.HCM -> Bình Dương / Đồng Nai / lân cận -> tỉnh khác)
       $sortedShops = @($otherShopsList | Sort-Object {
         $s = $_
@@ -847,13 +862,15 @@ if ($needV2List.Count -gt 0) {
       if ($sortedShops.Count -gt 8) { $topShops += " (+$($sortedShops.Count - 8) shop khác)" }
       $results[$q.Key] = [pscustomobject]@{
         stock_status = 'OTHER_SHOPS'
+        stock_matched_sku = $verifiedV2Sku
         stock_shop_qty = 0
         stock_sn_list = ''
         stock_other_shops = $topShops
       }
     } else {
       $results[$q.Key] = [pscustomobject]@{
-        stock_status = 'OUT_OF_STOCK'
+        stock_status = if ($matchedV2 -and $v2TotalAvail -eq 0) { 'OUT_OF_STOCK' } else { 'UNKNOWN' }
+        stock_matched_sku = $verifiedV2Sku
         stock_shop_qty = 0
         stock_sn_list = ''
         stock_other_shops = if ($shopTotalQty -gt 0) { "Shop 125LVV tồn $shopTotalQty nhưng Khả dụng = 0 (đang bị giữ/đặt hàng)" } else { '' }

@@ -1,0 +1,31 @@
+﻿use chrono::{Datelike, Duration, NaiveDate, Weekday};
+use super::ServiceType;
+
+const VN_HOLIDAYS: &[&str] = &[
+    "2025-01-01", "2025-01-27", "2025-01-28", "2025-01-29", "2025-01-30", "2025-01-31", "2025-04-07", "2025-04-30", "2025-05-01", "2025-09-01", "2025-09-02",
+    "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19", "2026-02-20", "2026-04-26", "2026-04-27", "2026-04-30", "2026-05-01", "2026-09-02", "2026-09-03",
+    "2027-01-01", "2027-02-05", "2027-02-06", "2027-02-07", "2027-02-08", "2027-02-09", "2027-02-10", "2027-04-16", "2027-04-30", "2027-05-01", "2027-05-03", "2027-09-02", "2027-09-03",
+    "2028-01-01", "2028-01-03", "2028-01-25", "2028-01-26", "2028-01-27", "2028-01-28", "2028-01-31", "2028-04-04", "2028-04-30", "2028-05-01", "2028-05-02", "2028-09-02", "2028-09-04",
+    "2029-01-01", "2029-02-12", "2029-02-13", "2029-02-14", "2029-02-15", "2029-02-16", "2029-04-23", "2029-04-30", "2029-05-01", "2029-09-02", "2029-09-03",
+    "2030-01-01", "2030-02-02", "2030-02-03", "2030-02-04", "2030-02-05", "2030-02-06", "2030-02-07", "2030-04-12", "2030-04-30", "2030-05-01", "2030-09-02", "2030-09-03",
+];
+
+fn is_workday(date: NaiveDate) -> bool {
+    if matches!(date.weekday(), Weekday::Sat | Weekday::Sun) { return false; }
+    !VN_HOLIDAYS.iter().any(|day| NaiveDate::parse_from_str(day, "%Y-%m-%d").ok() == Some(date))
+}
+
+pub fn add_workdays(start: NaiveDate, count: u32) -> NaiveDate {
+    let mut date = start;
+    let mut remaining = count;
+    while remaining > 0 {
+        date += Duration::days(1);
+        if is_workday(date) { remaining -= 1; }
+    }
+    date
+}
+
+pub fn business_day_window(start: NaiveDate, service: ServiceType) -> (NaiveDate, NaiveDate) {
+    let (min, max) = service.turnaround_days();
+    (add_workdays(start, min), add_workdays(start, max))
+}

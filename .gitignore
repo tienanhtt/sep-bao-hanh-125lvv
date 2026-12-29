@@ -8,6 +8,7 @@ telegram_config.json
 
 # Runtime customer / shop snapshots & personal notes
 sep_android_latest.json
+sdt_full_cache.json
 lark_pbh_latest.json
 lark_don_hang_latest.json
 stock_cache_latest.json
@@ -22,6 +23,9 @@ meta.json
 lark_daily_checkpoint.json
 lark_dm_state.json
 lark_pbh_cache.json
+lark_doi_loi_cache.json
+pc_intake_presets.json
+weekly_staff_schedule.json
 chrome_tabs_text.txt
 test_final/
 manual_work_out/
@@ -32,10 +36,14 @@ msg*.txt
 
 # Build outputs & archives
 build/
+target/
+android-build/
+android-findx9/
 .gradle/
 .idea/
 .kotlin/
 node_modules/
+*.exe
 *.apk
 *.aab
 *.zip

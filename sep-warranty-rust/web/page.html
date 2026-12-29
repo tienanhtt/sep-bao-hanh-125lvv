@@ -1,0 +1,16 @@
+<!doctype html><html lang="vi"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SEP Bảo Hành · Xem thử giao diện PC</title><style>/*font*//*css*/</style>
+<header><div class="bar">
+<div class="brand"><svg width="36" height="38" viewBox="0 0 40 42"><defs><linearGradient id="l" x2="1" y2="1"><stop stop-color="#b2a2ff"/><stop offset="1" stop-color="#6445f5"/></linearGradient></defs><path fill="url(#l)" d="M20 1 37 7v13q-1 13-17 21Q4 33 3 20V7z"/><path d="M20 5v31Q8 29 8 20V10Z" fill="#fff" opacity=".12"/><path d="m12 20 5 5 11-12" stroke="white" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5"/></svg>SEP Bảo Hành</div>
+<nav><button id="home" class="on" data-icon="layout-dashboard">Quản lý SO</button><button id="new" data-icon="clipboard-plus">Lên phiếu<span class="wide"> tiếp nhận</span></button></nav>
+<div class="right"><button class="update-btn" id="btnCheckUpdate" data-icon="download" title="Kiểm tra cập nhật từ GitHub Releases">Cập nhật</button><span class="demo">BẢN XEM THỬ</span><span class="shop" data-icon="store">125LVV</span><span class="avatar">KT</span></div></div></header>
+<main>
+<section id="dash">
+<div class="line heading"><div><h1>Tổng quan bảo hành</h1><div class="muted" id="when"></div></div>
+<div class="actions"><button data-icon="list-checks" data-run="KT công việc">KT công việc</button><button data-icon="graduation-cap" data-run="KT khóa học">KT khóa học</button><button data-icon="warehouse" data-run="Check kho">Check kho</button><div class="split"><button class="primary" data-icon="refresh-cw" data-run="Đồng bộ từ SEP">Đồng bộ<span class="wide"> từ SEP</span></button><button class="primary" aria-label="Tùy chọn đồng bộ" id="more" data-icon="chevron-down"></button><div id="menu" hidden><button data-run="Tải từ Cloud" data-icon="cloud-download">Tải từ Cloud</button></div></div></div></div>
+<div id="stats"></div>
+<div class="board"><section class="panel queue"><div class="line qhead"><h2>Danh sách phiếu <span id="count"></span></h2><div class="search"><i data-icon="search"></i><input type="search" placeholder="Tìm SO, IMEI, SĐT, khách hàng…" aria-label="Tìm phiếu" id="query"><kbd>/</kbd></div></div>
+<div class="line filterline"><div id="chips"></div><button id="sort" class="plain" title="Đổi thứ tự"></button></div>
+<div class="cols grid"><span>Thiết bị & khách hàng</span><span>Mã phiếu</span><span>Hẹn trả</span></div><div id="rows"></div></section>
+<aside class="panel" id="detail"></aside></div></section>
+<section id="intake" hidden></section>
+</main><dialog id="modal"></dialog><div role="status" id="toast" hidden></div><script>/*js*/</script></html>

@@ -1,0 +1,7 @@
+/target/
+/android-build/
+/dist/
+*.keystore
+*.jks
+/android-findx9/
+/findx9*.log

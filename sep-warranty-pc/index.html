@@ -7,18 +7,22 @@
   <link rel="icon" type="image/jpeg" href="/doggo.jpg" />
   <style>
     :root {
+      color-scheme: dark;
       --bg: #141B29;
       --surface: #1E293B;
       --surface-hover: #243247;
-      --border: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.12);
       --text: #F8FAFC;
       --muted: #94A3B8;
       --sub: #CBD5E1;
       --blue: #3B82F6;
       --purple: #7C3AED;
+      --green: #10B981;
+      --amber: #F59E0B;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
+      accent-color: var(--blue);
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -237,6 +241,315 @@
       font-size: 12.5px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
       display: none; z-index: 100;
     }
+
+    /* Main Mode Switcher & Intake Tab */
+    .nav-tabs {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .nav-tab {
+      border: 0;
+      background: transparent;
+      color: var(--sub);
+      padding: 6px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { color: #fff; background: rgba(255,255,255,0.05); }
+    .nav-tab.active { background: #2563EB; color: #fff; box-shadow: 0 2px 10px rgba(37,99,235,0.35); }
+    .nav-tab:focus-visible, .btn:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, .quick-chip:focus-visible {
+      outline: 2px solid #60A5FA;
+      outline-offset: 2px;
+    }
+
+    .intake-workspace {
+      flex: 1;
+      display: none;
+      grid-template-columns: minmax(430px, 1.05fr) minmax(390px, 0.95fr);
+      gap: 16px;
+      padding: 16px;
+      min-height: 0;
+    }
+    .intake-workspace.active { display: grid; }
+    @media (max-width: 960px) {
+      .intake-workspace.active { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+
+    .intake-col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .intake-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .intake-scroll::-webkit-scrollbar { width: 6px; }
+    .intake-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+
+    fieldset.intake-group {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px 14px;
+      background: rgba(15, 23, 42, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    fieldset.intake-group > legend {
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #93C5FD;
+      letter-spacing: 0.02em;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 12px;
+    }
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .f-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .f-field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sub);
+    }
+    .f-hint {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .f-input, .f-select {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 8px 11px;
+      color: #fff;
+      font: inherit;
+      font-size: 13px;
+      min-height: 36px;
+    }
+    .f-input:focus, .f-select:focus { border-color: #60A5FA; }
+    .f-input:user-invalid { border-color: #EF4444; }
+    textarea.f-textarea {
+      field-sizing: content;
+      width: 100%;
+      height: auto;
+      min-block-size: 2.6lh;
+      max-block-size: 7lh;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 8px 11px;
+      color: #fff;
+      font: inherit;
+      font-size: 12.5px;
+      line-height: 1.4;
+      resize: vertical;
+    }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .quick-chip {
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--sub);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .quick-chip:hover { background: #334155; color: #fff; border-color: rgba(96,165,250,0.45); }
+
+    .intake-actions {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.6);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-cta {
+      flex: 1;
+      min-width: 200px;
+      justify-content: center;
+      background: linear-gradient(135deg, #2563EB, #1D4ED8);
+      border-color: #3B82F6;
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+    .btn-cta:hover { background: linear-gradient(135deg, #1D4ED8, #1E40AF); }
+
+    .res-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .res-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+    .check-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      line-height: 1.4;
+    }
+    .purchase-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: rgba(30, 41, 59, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .purchase-card.matched {
+      border-color: #38BDF8;
+      background: rgba(2, 132, 199, 0.14);
+    }
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--sub);
+      cursor: pointer;
+      margin-top: 2px;
+    }
+    .inline-check input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+    }
+    @supports not (accent-color: #3B82F6) {
+      .inline-check input[type="checkbox"] { outline: 1px solid #60A5FA; }
+    }
+    .staff-choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .staff-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--sub);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .staff-pill:hover { background: rgba(30, 41, 59, 0.9); }
+    .staff-pill:has(input:checked) {
+      background: rgba(37, 99, 235, 0.24);
+      border-color: #60A5FA;
+      color: #fff;
+    }
+    .staff-pill input[type="radio"] {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    #servicePackageChoice[aria-invalid="true"] { border-color: #F87171; }
+    .intake-result-actions {
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    #btnIntakePrint {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      min-height: 44px;
+      border-radius: 0;
+      padding: 8px 18px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .intake-print-status { padding: 9px 16px; color: #FCD34D; font-size: 12px; }
+    #btnIntakePrint:not(:disabled) { box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4); }
+    #btnIntakePrint:disabled {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--muted);
+      opacity: 1;
+      cursor: not-allowed;
+    }
+    details.adv-details {
+      border: 1px dashed rgba(255,255,255,0.14);
+      border-radius: 11px;
+      padding: 7px 11px;
+      background: rgba(15, 23, 42, 0.25);
+    }
+    details.adv-details > summary {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    details.adv-details[open] > summary { margin-bottom: 8px; color: #93C5FD; }
   </style>
 </head>
 <body>
@@ -247,17 +560,21 @@
         <div class="brand-title">SEP Bảo Hành • 125LVV (PC)</div>
         <div id="syncMeta" class="brand-sub">Đang tải dữ liệu...</div>
       </div>
+      <nav class="nav-tabs" aria-label="Chế độ làm việc" style="margin-inline-start:10px">
+        <button type="button" id="tabBtnOrders" class="nav-tab active apple-press">📊 Quản lý đơn SO</button>
+        <button type="button" id="tabBtnIntake" class="nav-tab apple-press">➕ Lên phiếu tiếp nhận</button>
+      </nav>
     </div>
     <div class="header-actions">
-      <button id="btnWorkCheck" class="btn apple-press" style="background:rgba(16,185,129,0.2);border-color:rgba(52,211,153,0.45);color:#6EE7B7">📋 KT Công việc</button>
-      <button id="btnCoursesCheck" class="btn apple-press" style="background:rgba(139,92,246,0.2);border-color:rgba(167,139,250,0.45);color:#C4B5FD">🎓 KT Khóa học</button>
-      <button id="btnCheckStock" class="btn apple-press" style="background:rgba(2,132,199,0.22);border-color:rgba(56,189,248,0.45);color:#7DD3FC">📦 Check tồn kho</button>
-      <button id="btnSyncCloud" class="btn apple-press">☁ Tải từ Cloud</button>
-      <button id="btnSyncSep" class="btn btn-primary apple-press">↻ Đồng bộ từ SEP</button>
+      <button type="button" id="btnWorkCheck" class="btn apple-press" style="background:rgba(16,185,129,0.2);border-color:rgba(52,211,153,0.45);color:#6EE7B7">📋 KT Công việc</button>
+      <button type="button" id="btnCoursesCheck" class="btn apple-press" style="background:rgba(139,92,246,0.2);border-color:rgba(167,139,250,0.45);color:#C4B5FD">🎓 KT Khóa học</button>
+      <button type="button" id="btnCheckStock" class="btn apple-press" style="background:rgba(2,132,199,0.22);border-color:rgba(56,189,248,0.45);color:#7DD3FC">📦 Check tồn kho</button>
+      <button type="button" id="btnSyncCloud" class="btn apple-press">☁ Tải từ Cloud</button>
+      <button type="button" id="btnSyncSep" class="btn btn-primary apple-press">↻ Đồng bộ từ SEP</button>
     </div>
   </header>
 
-  <div class="workspace">
+  <div id="ordersWorkspace" class="workspace">
     <!-- Left Column: Collapsible Chart + Search + List -->
     <div class="left-pane">
       <div class="card">
@@ -307,6 +624,187 @@
     </div>
   </div>
 
+  <!-- Tab 2: Lên phiếu tiếp nhận bảo hành tự động trên SEP.Shell -->
+  <div id="intakeWorkspace" class="intake-workspace">
+    <form id="intakeForm" class="intake-col" action="/api/intake" method="POST" aria-labelledby="intakeFormHeading" novalidate>
+      <div class="intake-scroll">
+        <header class="intake-heading">
+          <div>
+            <h2 id="intakeFormHeading">Lên phiếu tiếp nhận</h2>
+            <p>Điền từng mục, rồi kiểm tra và lưu phiếu trên SEP.</p>
+          </div>
+          <button type="button" id="btnIntakeReset" class="btn apple-press">Làm mới</button>
+        </header>
+
+        <section class="intake-group" data-intake-step="1" aria-labelledby="intakeStepTitle1">
+          <h3><button type="button" id="intakeStepTitle1" class="intake-step-trigger" data-intake-go="1" aria-expanded="true" aria-controls="intakeStep1"><span class="intake-step-number" aria-hidden="true">1</span><span class="intake-step-label">Thông tin tra cứu<small data-intake-summary></small></span><span class="intake-step-arrow" aria-hidden="true"></span></button></h3>
+          <div id="intakeStep1" class="intake-step-body">
+          <div class="f-field">
+            <label for="inQuickPaste">Dán nhanh một dòng</label>
+            <div class="intake-quick">
+              <input type="text" id="inQuickPaste" name="quickPaste" class="f-input" placeholder="SĐT, S/N, số phiếu hoặc tên sản phẩm" autocomplete="off" enterkeyhint="next" />
+              <button type="button" id="btnParseQuick" class="btn apple-press">Tách thông tin</button>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="f-field">
+              <label for="inPhone">Số điện thoại khách</label>
+              <input type="text" id="inPhone" name="phone" class="f-input" inputmode="tel" autocomplete="tel" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Nhập 10 số" enterkeyhint="next" />
+            </div>
+            <div class="f-field">
+              <label for="inSn">S/N hoặc IMEI</label>
+              <input type="text" id="inSn" name="sn" class="f-input" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Số sê-ri hoặc IMEI 15 số" enterkeyhint="next" />
+            </div>
+            <div class="f-field">
+              <label for="inProduct">Tên hoặc mã sản phẩm</label>
+              <input type="text" id="inProduct" name="product" class="f-input" autocomplete="off" placeholder="VD: iPhone 15 Pro Max" enterkeyhint="next" />
+            </div>
+            <div class="f-field">
+              <label for="inBill">Số phiếu bán hoặc SO cũ</label>
+              <input type="text" id="inBill" name="billCode" class="f-input" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="VD: SP.125LVV…" enterkeyhint="next" />
+            </div>
+          </div>
+          <div class="intake-step-footer">
+            <p class="f-hint">Cần ít nhất SĐT, S/N hoặc số phiếu.</p>
+            <button type="button" class="btn intake-next" data-intake-go="2">Tiếp tục <span aria-hidden="true">→</span></button>
+          </div>
+          </div>
+        </section>
+
+        <section class="intake-group" id="pkgFieldset" data-intake-step="2" aria-labelledby="intakeStepTitle2">
+          <h3><button type="button" id="intakeStepTitle2" class="intake-step-trigger" data-intake-go="2" aria-expanded="false" aria-controls="intakeStep2"><span class="intake-step-number" aria-hidden="true">2</span><span class="intake-step-label">Loại dịch vụ<small data-intake-summary></small></span><span class="intake-step-arrow" aria-hidden="true"></span></button></h3>
+          <div id="intakeStep2" class="intake-step-body" hidden>
+          <label id="intakePkgLabel" for="servicePackageChoice">Chọn loại dịch vụ bảo hành</label>
+          <select id="servicePackageChoice" name="servicePackageChoice" class="f-select" required aria-labelledby="intakePkgLabel" aria-describedby="pkgSuggestBanner intakePkgError">
+            <option value="" selected disabled>Chọn loại dịch vụ</option>
+            <option value="Bảo hành hãng">Bảo hành hãng · 7–14 ngày LV</option>
+            <option value="Thẩm định">Thẩm định (mua dưới 30 ngày) · 5–7 ngày LV</option>
+            <option value="Bảo hành 1 đổi 1">Bảo hành 1 đổi 1 · 5–7 ngày LV</option>
+            <option value="Bảo hành RV-RN (chưa rơi)">Bảo hành RV-RN (chưa rơi) · 5–7 ngày LV</option>
+            <option value="Sửa chữa dịch vụ">Sửa chữa dịch vụ (hết BH) · 7–14 ngày LV</option>
+            <option value="Bảo hành RV-RN">Bảo hành RV-RN (đã rơi/vào nước) · 7–14 ngày LV</option>
+            <option value="Bảo hành">Bảo hành · 7–14 ngày LV</option>
+            <option value="Bảo hành dịch vụ">Bảo hành dịch vụ · 7–14 ngày LV</option>
+          </select>
+          <div id="pkgSuggestBanner" class="f-hint" role="status">SEP tích loại dịch vụ trước khi điền SĐT.</div>
+          <div id="intakePkgError" class="f-hint" role="alert" style="color:#F87171;font-weight:700;display:none"></div>
+          <div class="intake-step-footer">
+            <button type="button" class="btn intake-next" data-intake-go="3">Tiếp tục <span aria-hidden="true">→</span></button>
+          </div>
+          </div>
+        </section>
+
+        <section class="intake-group" data-intake-step="3" aria-labelledby="intakeStepTitle3">
+          <h3><button type="button" id="intakeStepTitle3" class="intake-step-trigger" data-intake-go="3" aria-expanded="false" aria-controls="intakeStep3"><span class="intake-step-number" aria-hidden="true">3</span><span class="intake-step-label">Mô tả lỗi và ngoại quan<small data-intake-summary></small></span><span class="intake-step-arrow" aria-hidden="true"></span></button></h3>
+          <div id="intakeStep3" class="intake-step-body" hidden>
+          <div class="f-field">
+            <label for="inDesc">Mô tả biểu hiện lỗi</label>
+            <textarea id="inDesc" name="description" class="f-textarea" rows="2" placeholder="VD: Máy sạc không vào điện" aria-describedby="intakeDescriptionError"></textarea>
+            <p id="intakeDescriptionError" class="intake-field-error" role="alert" hidden></p>
+            <div class="chip-wrap" id="faultChips">
+              <button type="button" class="quick-chip" data-fault="Máy sạc không vào điện">Sạc không vào</button>
+              <button type="button" class="quick-chip" data-fault="Máy hao pin nhanh, nóng máy">Hao pin / nóng</button>
+              <button type="button" class="quick-chip" data-fault="Màn hình bị sọc / đốm hiển thị">Sọc / đốm màn</button>
+              <button type="button" class="quick-chip" data-fault="Loa rè / mất âm thanh">Loa rè / mất âm</button>
+              <button type="button" class="quick-chip" data-fault="Mất nguồn, khởi động không lên">Mất nguồn</button>
+              <button type="button" class="quick-chip" data-fault="Lỗi kết nối Bluetooth / Wifi chập chờn">Lỗi Wifi / Bluetooth</button>
+            </div>
+          </div>
+
+          <div class="f-field">
+            <label for="inAppear">Tình trạng ngoại quan và lưu ý tiếp nhận</label>
+            <textarea id="inAppear" name="appearance" class="f-textarea" rows="2" placeholder="Ghi thêm tình trạng thực tế của máy...">Không tiếp nhận dữ liệu và các phụ kiện không liên quan đến máy</textarea>
+            <div class="chip-wrap" id="appearChips">
+              <button type="button" class="quick-chip" data-appear="Trầy xước nhẹ theo quá trình sử dụng">Trầy xước nhẹ</button>
+              <button type="button" class="quick-chip" data-appear="Trầy xước màn hình và viền máy">Trầy màn &amp; viền</button>
+              <button type="button" class="quick-chip" data-appear="Máy đẹp, không cấn móp">Máy đẹp, ko cấn móp</button>
+              <button type="button" class="quick-chip" data-appear="Trầy xước nhiều, cấn nhẹ góc viền">Trầy nhiều / cấn nhẹ</button>
+            </div>
+          </div>
+
+          <details class="adv-details">
+            <summary>⚙ Mật khẩu máy (chỉ cần khi lên phiếu Laptop / MacBook)</summary>
+            <div class="f-field">
+              <label for="inPass">Mật khẩu màn hình Laptop / MacBook</label>
+              <input type="text" id="inPass" name="password" class="f-input" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Để trống = tự nhập trên SEP" />
+            </div>
+          </details>
+          <div class="intake-step-footer">
+            <button type="button" class="btn intake-next" data-intake-go="4">Tiếp tục <span aria-hidden="true">→</span></button>
+          </div>
+          </div>
+        </section>
+
+        <section class="intake-group" data-intake-step="4" aria-labelledby="intakeStepTitle4">
+          <h3><button type="button" id="intakeStepTitle4" class="intake-step-trigger" data-intake-go="4" aria-expanded="false" aria-controls="intakeStep4"><span class="intake-step-number" aria-hidden="true">4</span><span class="intake-step-label">Xác nhận ca trực<small data-intake-summary></small></span><span class="intake-step-arrow" aria-hidden="true"></span></button></h3>
+          <div id="intakeStep4" class="intake-step-body" hidden>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span id="staffScheduleNote" class="f-hint" style="color:#6EE7B7;font-weight:600">Đang kiểm tra lịch ca tuần...</span>
+            <button type="button" id="btnSyncScheduleGemini" class="btn apple-press" style="padding:5px 10px;font-size:11.5px;flex-shrink:0" title="Đọc lại ảnh lịch làm việc mới nhất trong chat Gemini 'Lịch làm việc cá nhân tuần'">📅 Cập nhật ca từ Gemini</button>
+          </div>
+
+          <div class="f-field">
+            <span style="font-size:12px;font-weight:600;color:var(--sub)">Thu ngân trong ca</span>
+            <div class="staff-choice-grid" role="radiogroup" aria-label="Chọn Thu ngân">
+              <label class="staff-pill" for="radCashierLien">
+                <input type="radio" id="radCashierLien" name="cashierChoice" value="S11879" checked />
+                <span>Ngô Việc Liên - S11879</span>
+              </label>
+              <label class="staff-pill" for="radCashierDuyen">
+                <input type="radio" id="radCashierDuyen" name="cashierChoice" value="S05518" />
+                <span>Trình Thị Mỹ Duyên - S05518</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="f-field">
+            <span style="font-size:12px;font-weight:600;color:var(--sub)">Quản lý trong ca</span>
+            <div class="staff-choice-grid" role="radiogroup" aria-label="Chọn Quản lý">
+              <label class="staff-pill" for="radMgrTuan">
+                <input type="radio" id="radMgrTuan" name="managerChoice" value="S10364" checked />
+                <span>Lê Văn Tuấn - S10364</span>
+              </label>
+              <label class="staff-pill" for="radMgrThi">
+                <input type="radio" id="radMgrThi" name="managerChoice" value="S01552" />
+                <span>Quách Lê Anh Thi - S01552</span>
+              </label>
+            </div>
+          </div>
+          <div class="f-hint">Mặc định tự động điền: Kiểm tra <b>S03054</b> • Chuyển sang <b>CPSPBH (Điều phối)</b> • Bỏ tích Tài khoản (&amp; bỏ tích MK nếu không phải Laptop) • Email <b>null@gmail.com</b> (trừ Apple để trống).</div>
+          </div>
+        </section>
+      </div>
+
+      <div id="intakeInputError" class="f-hint intake-field-error" role="alert" style="display:none"></div>
+      <div class="intake-actions">
+        <button type="button" id="btnIntakeLookupOnly" class="btn apple-press">Tra cứu và gợi ý dịch vụ</button>
+        <button type="button" id="btnIntakePatchOpen" class="btn apple-press" title="Đẩy thêm Mô tả lỗi / Ngoại quan / MK vào tab Phiếu tiếp nhận đang mở trên SEP">Bổ sung phiếu đang mở</button>
+        <button type="button" id="btnIntakeAutoFill" class="btn btn-cta apple-press">Mở SEP và điền phiếu</button>
+      </div>
+    </form>
+
+    <!-- Right Column: Lookup Results, Auto-fill Summary & Remaining Manual Checklist -->
+    <aside class="intake-col intake-results" aria-labelledby="intakeResultHeading">
+      <div class="intake-results-heading"><h2 id="intakeResultHeading">Kết quả trên SEP</h2></div>
+      <div class="intake-result-actions">
+        <button type="button" id="btnIntakePrint" class="btn btn-primary apple-press" disabled>In giấy tờ</button>
+      </div>
+      <div id="intakePrintStatus" class="intake-print-status" role="status" hidden></div>
+      <div id="intakeResultScroll" class="intake-scroll" role="status" aria-live="polite">
+        <div id="intakeEmptyState" class="detail-empty">
+          <div class="intake-result-illustration" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none"><path d="M8 3.5h8.5l4 4V23a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 23V5A1.5 1.5 0 0 1 8 3.5Z"/><path d="M16 3.5V8h4.5M10.5 13h6m-6 4h6"/></svg>
+          </div>
+          <h3>Chưa có kết quả</h3>
+          <p>Lịch sử mua hàng và thông tin đã điền sẽ hiện ở đây sau khi tra cứu hoặc mở phiếu.</p>
+          <div id="intakeHistoryEmptyWrap"></div>
+        </div>
+        <div id="intakeResultBody" style="display:none;flex-direction:column;gap:12px"></div>
+      </div>
+    </aside>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -341,6 +839,7 @@
     };
 
     function showToast(msg) {
+      if (typeof window.sepToast === "function") { window.sepToast(msg); return; }
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.style.display = "block";
@@ -434,6 +933,15 @@
       });
     }
 
+    function isShortSla(service, description) {
+      const kind = (service || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      if (['thẩm định', 'bảo hành 1 đổi 1', 'bảo hành rv-rn (chưa rơi)'].includes(kind)) return true;
+      if (['bảo hành', 'sửa chữa dịch vụ', 'bảo hành hãng', 'bảo hành rv-rn', 'bảo hành dịch vụ'].includes(kind)) return false;
+      if (/7\s*[-–]\s*14\s*(ngày|n)/i.test(description || '')) return false;
+      if (/5\s*[-–]\s*7\s*(ngày|n)/i.test(description || '')) return true;
+      return /thẩm định|1 đổi 1|1-1|chưa rơi|đổi mới/i.test(kind);
+    }
+
     function evaluateAll() {
       const today = new Date();
       return rawOrders.map(r => {
@@ -442,7 +950,7 @@
         const biz = bizDaysBetween(tn, today);
         const cal = calDaysBetween(tn, today);
         const calToDue = calDaysBetween(today, hen);
-        const isShort = /thẩm định|1 đổi 1|1-1|rv-rn|đổi mới/i.test(r.loai_bh || "") || /thẩm định|1 đổi 1|5\s*[-–]\s*7\s*ngày/i.test(r.mo_ta_tn || "");
+        const isShort = isShortSla(r.loai_bh, r.mo_ta_tn);
         const slaWarn = isShort ? 5 : 11, slaMax = isShort ? 7 : 14, missThr = isShort ? 5 : 7;
         const expectedSla = addBizDays(tn, slaMax);
         const inTarget = ["Đang tiếp nhận", "Đang sửa", "Đang điều phối"].includes(r.trang_thai);
@@ -505,42 +1013,35 @@
       return { days: 5, label: "~5 ngày (Shop tỉnh)" };
     }
 
+    function cleanPbhMessage(value) {
+      const text = String(value ?? "")
+        .replace(/[\u200b\u200c\u200e\u200f\ufeff]/g, "")
+        .replace(/<at\b[^>]*>[\s\S]*?<\/at>/gi, "")
+        .replace(/<at\b[^>]*\/>/gi, "")
+        .replace(/(?:^|\s)@_user_\d+\b/g, " ");
+      const internalTag = /(^|[ \t])@(?=(?:\(s\s*\d+\)\s*|OFF[ \t]+|S\d+_)?(?:CPSHCM|GIÁM[_\\]|SMKN[_\\]))[^@\r\n]*?(?=(?:[ \t]+@)|(?:\s+[-–—]\s+)|$)/giu;
+      return text.split(/\r?\n/).map(line => {
+        const trimmed = line.trim();
+        if (/^(?:CC[\s:：]+)?@/.test(trimmed)) return "";
+        return line.replace(internalTag, "$1").trim();
+      }).join("\n").replace(/^\s*(?:CC\s*[:：]?\s*)$/gim, "")
+        .replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, "\n\n").trim();
+    }
+
     async function handleRequestStock(item, ev) {
       if (ev) ev.stopPropagation();
-      const fault = ((item.raw.mo_ta_tn || "")
-        .replace(/[,;.-]?\s*(nhận\s*gửi\s*(trung\s*tâm\s*bảo\s*hành|ttbh|hãng)|gửi\s*(hãng|ttbh)\s*kiểm\s*tra|điều\s*kiện\s*bảo\s*hành|thời\s*gian\s*(dự\s*kiến|xử\s*lý))[^\r\n]*/gi, "")
-        .replace(/[\r\n]+/g, " - ")
-        .replace(/\s*-\s*-\s*/g, " - ")
-        .replace(/\s+/g, " ")
-        .replace(/^[\s\-.,;]+|[\s\-.,;]+$/g, "")
-        .slice(0, 120)) || "Lỗi sản phẩm";
-      const top3 = (item.raw.stock_other_shops || "")
-        .replace(/\s*\(\+\d+\s*shop\s*khác\)/i, "")
-        .split(",")
-        .map(s => s.trim())
-        .filter(Boolean)
-        .slice(0, 3)
-        .join(", ") || "(Kiểm tra lại tồn kho V2)";
-      const msg = [
-        `Số SO: ${item.raw.so}`,
-        `Tên hàng: ${item.raw.san_pham || "(Chưa có tên SP)"}`,
-        `Lý do xin: ${fault} + PBH báo shop đổi mới`,
-        `3 kho gần nhất có hàng: ${top3}`
-      ].join("\n");
-      navigator.clipboard.writeText(msg).catch(() => {});
-      const eta = getStockEtaInfo(item.raw.stock_other_shops);
-      const now = new Date();
-      const stamp = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-      const iso = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-      await persistNote(item.raw.so, {
-        ...getNote(item.raw.so),
-        stockRequestedAt: stamp,
-        stockRequestedIso: iso,
-        stockRequestEtaDays: eta.days,
-        stockRequestRegionLabel: eta.label
+      if (!item?.isShopExchange || item.raw.stock_status !== "OTHER_SHOPS" ||
+          !item.raw.stock_sku_verified || !item.raw.ma_hang) {
+        throw new Error("Cần kết quả Check kho khớp mã hàng ở shop khác.");
+      }
+      const response = await fetch("/api/stock/request-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ so: item.raw.so, sku: item.raw.ma_hang })
       });
-      showToast(`Đã copy mẫu & chuyển trạng thái Đã xin hàng (${eta.label})`);
-      render();
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || "Chưa tạo được bản nháp Lark.");
+      showToast(result.message);
     }
 
     function render() {
@@ -737,7 +1238,10 @@
             <div style="font-family:Consolas,monospace;font-size:18px;font-weight:800;color:#fff">${item.raw.so}</div>
             <div style="font-size:12.5px;font-weight:700;color:${col};margin-top:2px">${item.badge}</div>
           </div>
-          <button id="dCopySn" class="btn apple-press" ${hasSn ? '' : 'disabled'}>📋 Copy S/N</button>
+          <div style="display:flex;gap:6px">
+            <button type="button" id="dReIntake" class="btn apple-press" title="Đưa thông tin đơn này sang tab Lên phiếu tiếp nhận">➕ Lên phiếu mới</button>
+            <button type="button" id="dCopySn" class="btn apple-press" ${hasSn ? '' : 'disabled'}>📋 Copy S/N</button>
+          </div>
         </div>
         <div style="font-size:14px;font-weight:700;color:#F8FAFC">${item.raw.san_pham || "(Chưa có tên sản phẩm)"}</div>
         <div class="detail-kv">${rows.map(([k, v]) => `<div><span class="k">${k}:</span> <span class="v">${v}</span></div>`).join("")}</div>
@@ -795,6 +1299,9 @@
       `;
 
       if (hasSn) document.getElementById("dCopySn").onclick = () => copyText("S/N / Serial", rawSn);
+      document.getElementById("dReIntake").onclick = () => {
+        prefillIntakeFromOrder(item.raw);
+      };
       if (item.isShopExchange && (item.raw.stock_status === "OTHER_SHOPS" || item.note.stockRequestedAt || item.raw.stock_requested_by) && item.raw.stock_status !== "IN_SHOP") {
         const reqBtn = document.getElementById("dReqStockBtn");
         if (reqBtn) reqBtn.onclick = () => handleRequestStock(item);
@@ -910,6 +1417,735 @@
     });
 
     loadInitialState();
+
+    // ==================== TAB 2: LÊN PHIẾU TIẾP NHẬN BẢO HÀNH ====================
+    let activeAppTab = "ORDERS";
+    let intakeState = {
+      busy: false,
+      lastResult: null,
+      history: [],
+      selectedPurchase: null
+    };
+    const intakeForm = document.getElementById("intakeForm");
+    const intakeSections = [...intakeForm.querySelectorAll("[data-intake-step]")];
+    const intakeLookupFields = ["inPhone", "inSn", "inBill"];
+    const intakeFocusFields = ["inPhone", "servicePackageChoice", "inDesc", "intakeStepTitle4"];
+    const intakeSubmit = document.getElementById("btnIntakeAutoFill");
+    const intakeReducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let intakeStep = 1;
+
+    function intakeValue(id) {
+      return document.getElementById(id).value.trim();
+    }
+
+    function hasIntakeLookup() {
+      return intakeLookupFields.some(intakeValue);
+    }
+
+    function updateIntakeSteps() {
+      const summaries = [
+        hasIntakeLookup() ? "Đã có thông tin tra cứu" : "",
+        intakeValue("servicePackageChoice"),
+        intakeValue("inDesc") ? "Đã ghi mô tả lỗi" : "",
+        ""
+      ];
+      for (const [index, section] of intakeSections.entries()) {
+        const current = index + 1 === intakeStep;
+        const summary = summaries[index];
+        const button = section.querySelector(".intake-step-trigger");
+        section.dataset.current = String(current);
+        section.dataset.complete = String(Boolean(summary));
+        button.setAttribute("aria-expanded", String(current));
+        if (current) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+        section.querySelector(".intake-step-body").hidden = !current;
+        section.querySelector("[data-intake-summary]").textContent = !current ? summary : "";
+      }
+      intakeSubmit.hidden = intakeStep !== 4;
+    }
+
+    function showIntakeStep(step, moveFocus = true) {
+      intakeStep = step;
+      updateIntakeSteps();
+      if (!moveFocus) return;
+      const field = document.getElementById(intakeFocusFields[step - 1]);
+      field.focus({ preventScroll: true });
+      intakeSections[step - 1].scrollIntoView({ block: "nearest", behavior: intakeReducedMotion.matches ? "instant" : "smooth" });
+    }
+
+    function requireIntakeDescription() {
+      if (intakeValue("inDesc")) return true;
+      showIntakeStep(3);
+      const error = document.getElementById("intakeDescriptionError");
+      error.textContent = "Nhập mô tả hoặc chọn một lỗi gợi ý.";
+      error.hidden = false;
+      document.getElementById("inDesc").setAttribute("aria-invalid", "true");
+      return false;
+    }
+
+    function moveIntakeStep(step) {
+      if (intakeState.busy) return;
+      if (step > 1 && !hasIntakeLookup()) {
+        showIntakeStep(1);
+        showIntakeError("Nhập SĐT, S/N hoặc số phiếu để tiếp tục.");
+        document.getElementById("inPhone").setAttribute("aria-invalid", "true");
+        return;
+      }
+      if (step > 2 && !intakeValue("servicePackageChoice")) {
+        showIntakeStep(2);
+        showPkgError("Chọn loại dịch vụ trước khi tiếp tục.");
+        return;
+      }
+      if (step > 3 && !requireIntakeDescription()) return;
+      showIntakeStep(step);
+    }
+
+    intakeForm.addEventListener("click", (event) => {
+      const control = event.target.closest("[data-intake-go]");
+      if (control) moveIntakeStep(Number(control.dataset.intakeGo));
+    });
+    intakeForm.addEventListener("input", (event) => {
+      if (["inQuickPaste", "inPhone", "inSn", "inProduct", "inBill"].includes(event.target.id)) {
+        intakeState.selectedPurchase = null;
+      }
+      if (event.target.id === "inDesc") {
+        document.getElementById("intakeDescriptionError").hidden = true;
+        event.target.removeAttribute("aria-invalid");
+      }
+      updateIntakeSteps();
+    });
+    document.getElementById("inDesc").addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+        event.preventDefault();
+        moveIntakeStep(4);
+      }
+    });
+    updateIntakeSteps();
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function switchAppTab(tabName) {
+      activeAppTab = tabName;
+      const isIntake = tabName === "INTAKE";
+      document.getElementById("tabBtnOrders").classList.toggle("active", !isIntake);
+      document.getElementById("tabBtnIntake").classList.toggle("active", isIntake);
+      document.getElementById("ordersWorkspace").style.display = isIntake ? "none" : "grid";
+      document.getElementById("intakeWorkspace").classList.toggle("active", isIntake);
+      if (isIntake) {
+        requestAnimationFrame(() => {
+          if (activeAppTab === "INTAKE") showIntakeStep(intakeStep);
+        });
+      }
+    }
+
+    document.getElementById("tabBtnOrders").addEventListener("click", () => switchAppTab("ORDERS"));
+    document.getElementById("tabBtnIntake").addEventListener("click", () => switchAppTab("INTAKE"));
+
+    function prefillIntakeFromOrder(orderRaw) {
+      resetIntakeDraft();
+      switchAppTab("INTAKE");
+      document.getElementById("inPhone").value = (orderRaw.sdt || "").replace(/[^0-9]/g, "");
+      const snVal = (orderRaw.imei || "").trim();
+      document.getElementById("inSn").value = [".", "-", "x", "X"].includes(snVal) ? "" : snVal;
+      document.getElementById("inProduct").value = orderRaw.san_pham || "";
+      document.getElementById("inBill").value = orderRaw.so || "";
+      updateIntakeSteps();
+      showToast(`Đã nạp thông tin từ ${orderRaw.so} sang form Lên phiếu`);
+    }
+
+    function parseSmartPasteLine(rawText) {
+      let text = (rawText || "").trim();
+      if (!text) return;
+      let foundPhone = "";
+      let foundBill = "";
+      let foundSn = "";
+
+      // 1. Extract SO / Invoice bill code (e.g. SO.125LVV..., SP.125LVV..., BH.125LVV..., XH..., HD..., BL...)
+      const billMatch = text.match(/\b((?:SO|SP|BH|BL|XH|HD|PX|DH)\.[A-Z0-9._-]{5,})\b/i);
+      if (billMatch) {
+        foundBill = billMatch[1].toUpperCase();
+        text = text.replace(billMatch[0], " ");
+      }
+
+      // 2. Extract Vietnamese mobile phone (10 digits starting with 03,05,07,08,09 or +84)
+      const phoneMatch = text.match(/(?:\+?84|0)(?:3|5|7|8|9)\d{8}\b/);
+      if (phoneMatch) {
+        foundPhone = phoneMatch[0].replace(/^\+?84/, "0");
+        text = text.replace(phoneMatch[0], " ");
+      }
+
+      // 3. Extract 15-digit numeric IMEI OR 8-20 char alphanumeric S/N containing both letters & digits (or >=10 digits)
+      const tokens = text.split(/[\s,;|\t]+/).filter(Boolean);
+      const remainingTokens = [];
+      for (const tk of tokens) {
+        const cleanTk = tk.replace(/^[(["']+|[\])"'.:;]+$/g, "");
+        if (!foundSn && /^\d{15}$/.test(cleanTk)) {
+          foundSn = cleanTk;
+          continue;
+        }
+        if (
+          !foundSn &&
+          /^[A-Z0-9]{8,20}$/i.test(cleanTk) &&
+          /[0-9]/.test(cleanTk) &&
+          /[A-Z]/i.test(cleanTk) &&
+          !/^(?:iphone|samsung|xiaomi|macbook|airpods|ipad|oppo|vivo|realme|garmin|anker)\d*$/i.test(cleanTk)
+        ) {
+          foundSn = cleanTk.toUpperCase();
+          continue;
+        }
+        remainingTokens.push(tk);
+      }
+
+      const restProduct = remainingTokens
+        .join(" ")
+        .replace(/\b(sđt|sdt|số điện thoại|imei|s\/n|sn|serial|sản phẩm|tên sp|mã phiếu|số phiếu)\s*[:=-]?/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (foundPhone) document.getElementById("inPhone").value = foundPhone;
+      if (foundSn) document.getElementById("inSn").value = foundSn;
+      if (foundBill) document.getElementById("inBill").value = foundBill;
+      if (restProduct) document.getElementById("inProduct").value = restProduct;
+      if (foundPhone || foundSn || foundBill || restProduct) intakeState.selectedPurchase = null;
+      clearIntakeError();
+      updateIntakeSteps();
+      return Boolean(foundPhone || foundSn || foundBill);
+    }
+
+    document.getElementById("btnParseQuick").addEventListener("click", () => {
+      if (parseSmartPasteLine(intakeValue("inQuickPaste"))) moveIntakeStep(2);
+    });
+    document.getElementById("inQuickPaste").addEventListener("paste", (e) => {
+      setTimeout(() => {
+        const parsed = parseSmartPasteLine(e.target.value);
+        if (parsed && activeAppTab === "INTAKE" && intakeStep === 1 && document.activeElement === e.target) moveIntakeStep(2);
+      }, 0);
+    });
+    document.getElementById("inQuickPaste").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        parseSmartPasteLine(e.target.value);
+        moveIntakeStep(2);
+      }
+    });
+
+    // Quick-fill chips for Mô tả lỗi & Ngoại quan
+    document.querySelectorAll("[data-fault]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const el = document.getElementById("inDesc");
+        const add = btn.getAttribute("data-fault");
+        el.value = el.value.trim() ? `${el.value.trim()}; ${add}` : add;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.focus();
+      });
+    });
+    document.querySelectorAll("[data-appear]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const el = document.getElementById("inAppear");
+        el.value = btn.getAttribute("data-appear") + '. Không tiếp nhận dữ liệu và các phụ kiện không liên quan đến máy';
+        el.focus();
+      });
+    });
+
+    function showIntakeError(msg) {
+      const el = document.getElementById("intakeInputError");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+    function clearIntakeError() {
+      const el = document.getElementById("intakeInputError");
+      el.textContent = "";
+      el.style.display = "none";
+      ["inPhone", "inSn", "inProduct", "inBill"].forEach((id) => {
+        document.getElementById(id).removeAttribute("aria-invalid");
+      });
+    }
+    ["inPhone", "inSn", "inProduct", "inBill"].forEach((id) => {
+      const input = document.getElementById(id);
+      input.addEventListener("input", clearIntakeError);
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          moveIntakeStep(2);
+        }
+      });
+    });
+
+    const intakePrintButton = document.getElementById("btnIntakePrint");
+    let intakePrintTarget = null;
+    intakePrintButton.addEventListener("click", async () => {
+      if (!intakePrintTarget || intakeState.busy) return;
+      intakePrintButton.disabled = true;
+      intakePrintButton.textContent = "Đang in giấy tờ…";
+      setIntakeBusyUI(true);
+      try {
+        const response = await fetch("/api/intake/print", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(intakePrintTarget)
+        });
+        const result = await response.json();
+        if (result.ok) {
+          intakePrintTarget = null;
+          showToast(result.stage);
+        } else {
+          const mayHavePrinted = result.deliverySubmitted || result.vatSubmitted || response.status >= 500;
+          if (mayHavePrinted) intakePrintTarget = null;
+          const detail = [result.stage, result.error].filter(Boolean).join(" · ");
+          const message = mayHavePrinted ? `${detail} Kiểm tra máy in trước khi gửi lại.` : detail;
+          showPrintStatus(message || "Không thực hiện được lệnh in.");
+        }
+      } catch {
+        intakePrintTarget = null;
+        showPrintStatus("Chưa nhận được trạng thái. Kiểm tra máy in trước khi gửi lại.");
+      } finally {
+        setIntakeBusyUI(false);
+        intakePrintButton.textContent = "In giấy tờ";
+        intakePrintButton.disabled = !intakePrintTarget;
+      }
+    });
+
+    function showPrintStatus(message) {
+      const status = document.getElementById("intakePrintStatus");
+      status.textContent = message;
+      status.hidden = !message;
+    }
+
+    function clearPrintTarget() {
+      intakePrintTarget = null;
+      intakePrintButton.disabled = true;
+      showPrintStatus("");
+    }
+
+    const servicePackageSelect = document.getElementById("servicePackageChoice");
+
+    function showPkgError(msg) {
+      const el = document.getElementById("intakePkgError");
+      el.textContent = msg;
+      el.style.display = "block";
+      servicePackageSelect.setAttribute("aria-invalid", "true");
+    }
+    function clearPkgError() {
+      const el = document.getElementById("intakePkgError");
+      el.textContent = "";
+      el.style.display = "none";
+      servicePackageSelect.removeAttribute("aria-invalid");
+    }
+    servicePackageSelect.addEventListener("change", clearPkgError);
+    servicePackageSelect.addEventListener("change", () => {
+      if (servicePackageSelect.value) moveIntakeStep(3);
+    });
+
+    function highlightSuggestedPackage(pkgName, reasonText) {
+      const banner = document.getElementById("pkgSuggestBanner");
+      if (pkgName) {
+        banner.innerHTML = `Gợi ý từ SEP: <b style="color:#6EE7B7">${escapeHtml(pkgName)}</b>${reasonText ? ` · ${escapeHtml(reasonText)}` : ""}`;
+      } else {
+        banner.textContent = "SEP tích loại dịch vụ trước khi điền SĐT.";
+      }
+    }
+
+    function resetIntakeDraft() {
+      ["inQuickPaste", "inPhone", "inSn", "inProduct", "inBill", "inDesc", "inAppear", "inPass"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      servicePackageSelect.value = "";
+      clearPrintTarget();
+      document.getElementById('inAppear').value = 'Không tiếp nhận dữ liệu và các phụ kiện không liên quan đến máy';
+      highlightSuggestedPackage("", "");
+      clearIntakeError();
+      clearPkgError();
+      document.getElementById("inDesc").removeAttribute("aria-invalid");
+      document.getElementById("intakeDescriptionError").hidden = true;
+      intakeState.lastResult = null;
+      intakeState.selectedPurchase = null;
+      const results = document.getElementById("intakeResultBody");
+      results.replaceChildren();
+      results.style.display = "none";
+      document.getElementById("intakeEmptyState").style.display = "";
+      showIntakeStep(1, activeAppTab === "INTAKE");
+    }
+    document.getElementById("btnIntakeReset").addEventListener("click", () => {
+      resetIntakeDraft();
+    });
+
+    function applyStaffRadioSelection(cashierCode, managerCode, noteText) {
+      const cRad = document.querySelector(`input[name="cashierChoice"][value="${cashierCode}"]`);
+      if (cRad) cRad.checked = true;
+      const mRad = document.querySelector(`input[name="managerChoice"][value="${managerCode}"]`);
+      if (mRad) mRad.checked = true;
+      if (noteText) {
+        document.getElementById("staffScheduleNote").textContent = `✓ ${noteText}`;
+      }
+    }
+
+    async function loadIntakePresets() {
+      try {
+        const [pRes, sRes] = await Promise.all([
+          fetch("/api/intake-presets").then((x) => x.json()).catch(() => ({})),
+          fetch("/api/staff-schedule").then((x) => x.json()).catch(() => ({}))
+        ]);
+        if (pRes.ok && pRes.presets) {
+          intakeState.history = pRes.presets.history || [];
+          renderIntakeHistoryInEmpty();
+        }
+        if (sRes.ok) {
+          applyStaffRadioSelection(sRes.cashier || "S11879", sRes.manager || "S10364", sRes.shiftNote || "Đã đặt nhân sự ca");
+        }
+      } catch {}
+    }
+
+    document.getElementById("btnSyncScheduleGemini").addEventListener("click", async () => {
+      const btn = document.getElementById("btnSyncScheduleGemini");
+      btn.disabled = true;
+      btn.textContent = "⏳ Đang đọc lịch Gemini...";
+      try {
+        const r = await fetch("/api/sync-staff-schedule", { method: "POST" }).then((x) => x.json());
+        if (!r.ok) throw new Error(r.error || "Không đọc được lịch ca");
+        applyStaffRadioSelection(r.cashier, r.manager, r.shiftNote);
+        showToast(`Đã cập nhật lịch ca tuần từ Gemini! (TN: ${r.cashier} • QL: ${r.manager})`);
+      } catch (e) {
+        showToast(`Lỗi đọc lịch Gemini: ${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📅 Cập nhật ca từ Gemini";
+      }
+    });
+
+    function collectIntakePayload(mode, extra = {}) {
+      if (document.getElementById("inQuickPaste").value.trim() &&
+          !document.getElementById("inPhone").value.trim() &&
+          !document.getElementById("inSn").value.trim() &&
+          !document.getElementById("inBill").value.trim()) {
+        parseSmartPasteLine(document.getElementById("inQuickPaste").value);
+      }
+      const selCashier = document.querySelector('input[name="cashierChoice"]:checked')?.value || "S11879";
+      const selManager = document.querySelector('input[name="managerChoice"]:checked')?.value || "S10364";
+      return {
+        mode,
+        phone: document.getElementById("inPhone").value.trim(),
+        sn: document.getElementById("inSn").value.trim(),
+        product: document.getElementById("inProduct").value.trim(),
+        billCode: document.getElementById("inBill").value.trim(),
+        packageName: servicePackageSelect.value,
+        description: document.getElementById("inDesc").value.trim(),
+        appearance: document.getElementById("inAppear").value.trim(),
+        password: document.getElementById("inPass").value.trim(),
+        cashier: selCashier,
+        manager: selManager,
+        ...extra
+      };
+    }
+
+    function setIntakeBusyUI(busy, activeLabel) {
+      intakeState.busy = busy;
+      const b1 = document.getElementById("btnIntakeAutoFill");
+      const b2 = document.getElementById("btnIntakeLookupOnly");
+      const b3 = document.getElementById("btnIntakePatchOpen");
+      b1.disabled = busy;
+      b2.disabled = busy;
+      b3.disabled = busy;
+      servicePackageSelect.disabled = busy;
+      document.getElementById("btnIntakeReset").disabled = busy;
+      b1.textContent = busy && activeLabel ? activeLabel : "Mở SEP và điền phiếu";
+    }
+
+    async function runIntakeAction(mode, extra = {}) {
+      if (intakeState.busy) return;
+      clearIntakeError();
+      clearPkgError();
+      const payload = collectIntakePayload(mode, extra);
+
+      if (mode !== "fill_only" && !payload.phone && !payload.sn && !payload.billCode) {
+        showIntakeStep(1);
+        showIntakeError("Vui lòng nhập ít nhất SĐT hoặc Số S/N (IMEI) hoặc Số phiếu để hệ thống tra cứu trên SEP.");
+        const ph = document.getElementById("inPhone");
+        ph.setAttribute("aria-invalid", "true");
+        ph.focus();
+        return;
+      }
+
+      // Require explicit Loại dịch vụ confirmation before opening a new Phiếu tiếp nhận on SEP!
+      if ((mode === "lookup_and_fill" || (mode === "fill_only" && !payload.reuseOpenForm)) && !payload.packageName) {
+        showIntakeStep(2);
+        showPkgError("Chọn loại dịch vụ trước khi mở phiếu hoặc dùng Check TT để xem gợi ý.");
+        servicePackageSelect.focus();
+        return;
+      }
+      if (mode !== "lookup_only" && !payload.reuseOpenForm && !requireIntakeDescription()) return;
+
+      const labelMap = {
+        lookup_and_fill: "Đang tra cứu & điền lên SEP.Shell...",
+        lookup_only: "Đang tra cứu trên SEP.Shell...",
+        fill_only: "Đang điền cập nhật lên SEP.Shell..."
+      };
+      clearPrintTarget();
+      setIntakeBusyUI(true, labelMap[mode] || "Đang xử lý...");
+      try {
+        const res = await fetch("/api/intake", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).then((x) => x.json());
+
+        if (!res.ok) throw new Error(res.error || "Không thể thao tác với SEP.Shell");
+        // Keep previous purchases list if fill_only was used from a row click
+        if (mode === "fill_only" && intakeState.lastResult) {
+          res.purchases = res.purchases && res.purchases.length ? res.purchases : intakeState.lastResult.purchases;
+          res.previousSos = res.previousSos && res.previousSos.length ? res.previousSos : intakeState.lastResult.previousSos;
+          if (!res.customer?.name && intakeState.lastResult.customer?.name) {
+            res.customer = { ...intakeState.lastResult.customer, ...res.customer };
+          }
+        }
+        intakeState.lastResult = res;
+        if (Array.isArray(res.history)) intakeState.history = res.history;
+        if (res.suggestedPackage) {
+          highlightSuggestedPackage(res.suggestedPackage, res.suggestedPkgReason || "");
+        }
+        renderIntakeResult(res);
+        if (mode === "lookup_only" && intakeStep === 1 && activeAppTab === "INTAKE") showIntakeStep(2);
+        showToast(
+          res.requiresProductChoice ? 'Cần chọn đúng sản phẩm thực tế trong lịch sử mua hàng trước khi điền SEP' :
+          mode === "lookup_only"
+            ? `Đã check xong! Gợi ý Loại DV: ${res.suggestedPackage || "Chọn thủ công"}`
+            : `Đã mở SEP & tích đầu tiên Loại DV: ${payload.packageName || res.resolvedPackage}`
+        );
+      } catch (e) {
+        showIntakeError(`Lỗi SEP: ${e.message}`);
+        showToast(`Lỗi: ${e.message}`);
+      } finally {
+        setIntakeBusyUI(false);
+      }
+    }
+
+    intakeForm.addEventListener("submit", (e) => e.preventDefault());
+    intakeSubmit.addEventListener("click", () => {
+      const purchase = intakeState.selectedPurchase;
+      if (purchase) runIntakeAction("fill_only", purchase);
+      else runIntakeAction("lookup_and_fill");
+    });
+    document.getElementById("btnIntakeLookupOnly").addEventListener("click", () => runIntakeAction("lookup_only"));
+    document.getElementById("btnIntakePatchOpen").addEventListener("click", () => runIntakeAction("fill_only", { reuseOpenForm: true }));
+
+    function renderIntakeHistoryInEmpty() {
+      const wrap = document.getElementById("intakeHistoryEmptyWrap");
+      if (!wrap) return;
+      const hist = intakeState.history || [];
+      if (!hist.length) {
+        wrap.innerHTML = "";
+        return;
+      }
+      wrap.innerHTML = `
+        <div class="res-box">
+          <div class="res-title" style="color:var(--sub)"><span>🕒 Phiếu vừa tra cứu gần đây</span></div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${hist.slice(0, 6).map((h, idx) => `
+              <button type="button" data-hist-idx="${idx}" class="btn apple-press" style="justify-content:space-between;text-align:left;width:100%">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                  <b>${escapeHtml(h.phone || "—")}</b> ${h.customerName ? `(${escapeHtml(h.customerName)})` : ""} • ${escapeHtml(h.product || h.sn || h.billCode || "")}
+                </span>
+                <span style="color:var(--muted);font-size:11px;flex-shrink:0">${escapeHtml((h.at || "").split(" ")[1] || h.at || "")}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      `;
+      wrap.querySelectorAll("[data-hist-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const h = hist[Number(btn.getAttribute("data-hist-idx"))];
+          if (!h) return;
+          document.getElementById("inPhone").value = h.phone || "";
+          document.getElementById("inSn").value = h.sn || "";
+          document.getElementById("inProduct").value = h.product || "";
+          document.getElementById("inBill").value = h.billCode || "";
+          intakeState.selectedPurchase = null;
+          if (hasIntakeLookup()) moveIntakeStep(2);
+          showToast("Đã nạp lại thông tin vừa tra!");
+        });
+      });
+    }
+
+    function renderIntakeResult(res) {
+      document.getElementById("intakeEmptyState").style.display = "none";
+      const body = document.getElementById("intakeResultBody");
+      body.style.display = "flex";
+
+      const cust = res.customer || {};
+      const matched = res.matchedPurchase || null;
+      const purchases = Array.isArray(res.purchases) ? res.purchases : [];
+      const prevSos = Array.isArray(res.previousSos) ? res.previousSos : [];
+      const filled = Array.isArray(res.filledFields) ? res.filledFields : [];
+      const missing = Array.isArray(res.missingFields) ? res.missingFields : [];
+      const isFilledMode = res.mode === "lookup_and_fill" || res.mode === "fill_only";
+      const billCode = (res.sepFormState?.so_phieu_ban || matched?.billCode || "").trim().toUpperCase();
+      const matchedBill = (matched?.billCode || "").trim().toUpperCase();
+      const productName = (matched?.productName || res.sepFormState?.ten_hang || "").trim();
+      const canPrint = res.ok && isFilledMode && !res.requiresProductChoice && filled.length > 0 &&
+        /^SP\.[A-Z0-9]+\.\d{2}\.\d{2}\.\d{5,10}$/.test(billCode) &&
+        (!matchedBill || matchedBill === billCode) && !!productName;
+      const isServiceLine = p => p.isService === true || /bảo hành\s*(1\s*đổi\s*1|mở rộng|rơi|vip)|gói\s*(bảo hành|dịch vụ|chăm sóc)|applecare|d[iị]ch v[uụ]|^(bảo hành|vệ sinh|cài đặt|sửa chữa|gia hạn|bảo hiểm)\b/i.test((p.productName || '').replaceAll('_',' '));
+
+      const buyerDiffNote = (cust.buyerPhone && cust.phone && cust.buyerPhone !== cust.phone)
+        ? `<div style="padding:8px 10px;border-radius:9px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.4);color:#FCD34D;font-size:12px">
+            ⚠ Máy S/N này được mua bằng SĐT <b>${escapeHtml(cust.buyerPhone)}</b> (${escapeHtml(cust.name || "Chủ HĐ")}). Hệ thống đã gắn hóa đơn theo SĐT mua &amp; điền SĐT khách đưa (<b>${escapeHtml(cust.phone)}</b>) vào ô <b>Số liên hệ</b>.
+          </div>`
+        : "";
+
+      const checklistHtml = isFilledMode ? `
+        <div class="res-box" style="border-color:rgba(16,185,129,0.4);background:rgba(16,185,129,0.08)">
+          <div class="res-title" style="color:#6EE7B7">
+            <span>✅ Đã tự điền lên tab "Phiếu tiếp nhận" SEP (${filled.length} mục)</span>
+          </div>
+          ${filled.length ? `<ul class="check-list">${filled.map((f) => `<li><span style="color:#34D399">✓</span><span>${escapeHtml(f)}</span></li>`).join("")}</ul>` : `<div class="f-hint">Chưa có trường nào được điền.</div>`}
+        </div>
+
+        <div class="res-box" style="border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.09)">
+          <div class="res-title" style="color:#FCD34D">
+            <span>✍️ Cần bạn bổ sung / kiểm tra trên SEP trước khi bấm Lưu (${missing.length})</span>
+          </div>
+          <ul class="check-list">
+            ${missing.map((m) => `<li><span style="color:#FBBF24">•</span><span style="color:#FEF3C7">${escapeHtml(m)}</span></li>`).join("")}
+          </ul>
+        </div>
+      ` : "";
+
+      const prevSoHtml = prevSos.length ? `
+        <div class="res-box" style="border-color:rgba(168,85,247,0.45);background:rgba(124,58,237,0.1)">
+          <div class="res-title" style="color:#DDD6FE">
+            <span>🔁 Lịch sử phiếu bảo hành SO từng tiếp nhận (${prevSos.length})</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            ${prevSos.slice(0, 5).map((s) => `
+              <div class="purchase-card" style="background:rgba(15,23,42,0.55)">
+                <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px">
+                  <b style="font-family:Consolas,monospace;color:#C4B5FD">${escapeHtml(s.so)}</b>
+                  <span style="color:var(--muted)">${escapeHtml(s.ngay_tn || "")} • ${escapeHtml(s.trang_thai || "")}</span>
+                </div>
+                <div style="font-size:12.5px;font-weight:600;color:#fff">${escapeHtml(s.san_pham || "")} ${s.imei ? `<span style="color:#38BDF8;font-family:Consolas,monospace">(${escapeHtml(s.imei)})</span>` : ""}</div>
+                <div style="font-size:11.5px;color:var(--sub)">${escapeHtml(s.loai_bh || "Bảo hành")} — KQ cũ: <b>${escapeHtml(s.ket_qua_sua || s.mo_ta_tn || "Chưa ghi nhận")}</b></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : "";
+
+      const custHtml = `
+        <div class="res-box">
+          <div class="res-title" style="color:#93C5FD">
+            <span>👤 Khách hàng &amp; Hóa đơn khớp trên SEP</span>
+            ${cust.memberTier ? `<span class="pill" style="background:rgba(59,130,246,0.22);color:#93C5FD">${escapeHtml(cust.memberTier)}</span>` : ""}
+          </div>
+          ${buyerDiffNote}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12.5px">
+            <div><span style="color:var(--muted)">Họ tên:</span> <b>${escapeHtml(cust.name || "(Chưa tìm thấy Smember)")}</b></div>
+            <div><span style="color:var(--muted)">SĐT:</span> <b>${escapeHtml(cust.buyerPhone || cust.phone || "—")}</b></div>
+            <div><span style="color:var(--muted)">Email:</span> ${escapeHtml(cust.email || "—")}</div>
+            <div><span style="color:var(--muted)">Doanh thu:</span> ${escapeHtml(cust.revenue || "—")}</div>
+          </div>
+          ${matched ? `
+            <div class="purchase-card matched" style="margin-top:4px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <span style="font-family:Consolas,monospace;font-weight:700;color:#38BDF8;font-size:12.5px">✓ Đã chọn HĐ: ${escapeHtml(matched.billCode)}</span>
+                <span style="font-size:11.5px;color:var(--sub)">Ngày mua: <b>${escapeHtml(matched.date || "—")}</b></span>
+              </div>
+              <div style="font-size:13px;font-weight:700;color:#fff">${escapeHtml(matched.productName || "—")}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11.5px;color:var(--sub)">
+                <span>IMEI/SN: <b style="font-family:Consolas,monospace;color:#F8FAFC">${escapeHtml(matched.imei || "(Trống trên HĐ)")}</b></span>
+                <span>• Giá: <b>${escapeHtml(matched.amount || "—")}</b></span>
+                <span>• Shop: ${escapeHtml(matched.shop || "—")}</span>
+              </div>
+              ${(matched.bhtc || matched.bhmr || matched.bhmrPackage) ? `
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px">
+                  ${matched.bhtc ? `<span class="mini-tag" style="background:rgba(16,185,129,0.2);color:#6EE7B7">BHTC: ${escapeHtml(matched.bhtc)}</span>` : ""}
+                  ${matched.bhmr ? `<span class="mini-tag" style="background:rgba(245,158,11,0.22);color:#FCD34D">BHMR: ${escapeHtml(matched.bhmr)}</span>` : ""}
+                  ${matched.bhmrPackage ? `<span class="mini-tag" style="background:rgba(56,189,248,0.2);color:#7DD3FC">Gói: ${escapeHtml(matched.bhmrPackage)}</span>` : ""}
+                </div>
+              ` : ""}
+            </div>
+          ` : `<div class="f-hint" style="color:#FBBF24">Không tìm thấy hóa đơn bán khớp tự động (khách mua ngoài hoặc khác SĐT). Hệ thống vẫn điền SĐT, S/N và tìm Tên hàng trên SEP nếu bạn có nhập.</div>`}
+        </div>
+      `;
+
+      const purchasesHtml = `
+        <div class="res-box">
+          <div class="res-title" style="color:var(--sub)">
+            <span>🛒 Toàn bộ lịch sử mua hàng của khách (${purchases.length} dòng)</span>
+            <span class="f-hint">Chọn sản phẩm thực tế. Dòng dịch vụ chỉ để tham khảo.</span>
+          </div>
+          ${purchases.length ? `
+            <div style="display:flex;flex-direction:column;gap:7px">
+              ${purchases.map((p, idx) => {
+                const service = isServiceLine(p);
+                const isSel = matched && matched.billCode === p.billCode && matched.productName === p.productName && matched.imei === p.imei;
+                return `
+                  <div class="purchase-card ${isSel ? "matched" : ""}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                      <span style="font-family:Consolas,monospace;font-size:12px;font-weight:700;color:#E2E8F0">${escapeHtml(p.billCode || "—")} • ${escapeHtml(p.date || "")}</span>
+                      <button type="button" data-pick-purchase="${idx}" ${service ? 'disabled aria-disabled="true" title="Gói dịch vụ, không phải sản phẩm tiếp nhận"' : ''} class="btn apple-press" style="padding:4px 10px;font-size:11.5px;${isSel ? "background:#0284C7;border-color:#38BDF8;color:#fff" : ""}">
+                        ${service ? "Dịch vụ · không chọn" : "Chọn máy này"}
+                      </button>
+                    </div>
+                    <div style="font-size:12.5px;font-weight:600;color:#fff">${escapeHtml(p.productName || "—")}</div>
+                    <div style="font-size:11.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px">
+                      ${p.imei ? `<span>IMEI/SN: <b style="color:var(--sub);font-family:Consolas,monospace">${escapeHtml(p.imei)}</b></span>` : ""}
+                      ${p.amount ? `<span>Thành tiền: ${escapeHtml(p.amount)}</span>` : ""}
+                      ${p.bhtc ? `<span style="color:#6EE7B7">BHTC: ${escapeHtml(p.bhtc)}</span>` : ""}
+                      ${p.bhmrPackage || p.bhmr ? `<span style="color:#FCD34D">BHMR: ${escapeHtml(p.bhmrPackage || p.bhmr)}</span>` : ""}
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          ` : `<div class="f-hint">Chưa có lịch sử mua hàng trên SEP với thông tin vừa nhập.</div>`}
+        </div>
+      `;
+
+      body.innerHTML = checklistHtml + prevSoHtml + custHtml + purchasesHtml;
+      intakePrintTarget = canPrint ? {
+        billCode,
+        productName,
+        buyerPhone: cust.buyerPhone || matched?.phone || cust.phone || "",
+        serial: matched?.imei || res.sepFormState?.imei || res.sepFormState?.serial || ""
+      } : null;
+      intakePrintButton.disabled = !intakePrintTarget;
+      if (!canPrint && isFilledMode && filled.length > 0) {
+        showPrintStatus("Cần số phiếu bán và sản phẩm đã khớp để in giấy tờ.");
+      }
+
+      body.querySelectorAll("[data-pick-purchase]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-pick-purchase"));
+          const chosen = purchases[idx];
+          if (!chosen || isServiceLine(chosen)) return;
+          if (chosen.imei) document.getElementById("inSn").value = chosen.imei;
+          if (chosen.productName) document.getElementById("inProduct").value = chosen.productName;
+          if (chosen.billCode) document.getElementById("inBill").value = chosen.billCode;
+          intakeState.selectedPurchase = {
+            selectedPurchase: chosen,
+            customerName: cust.name || "",
+            customerEmail: cust.email || "",
+            reuseOpenForm: false
+          };
+          if (!servicePackageSelect.value) moveIntakeStep(2);
+          else if (!intakeValue("inDesc")) moveIntakeStep(3);
+          else moveIntakeStep(4);
+          showToast("Đã chọn sản phẩm từ phiếu bán.");
+        });
+      });
+    }
+
+    loadIntakePresets();
+    if (new URLSearchParams(location.search).get("view") === "intake") {
+      document.addEventListener("DOMContentLoaded", () => switchAppTab("INTAKE"), { once: true });
+    }
   </script>
 </body>
 </html>

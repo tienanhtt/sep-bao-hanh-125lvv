@@ -1,0 +1,127 @@
+﻿import { Button, HorizontalBox, VerticalBox, LineEdit } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "SEP Bảo Hành — 125LVV | Rust";
+    preferred-width: 1180px;
+    preferred-height: 820px;
+    min-width: 360px;
+    min-height: 640px;
+    background: #101827;
+
+    in property <[string]> service_options;
+    in-out property <string> selected_service: "";
+    in-out property <string> due_range: "";
+    in-out property <string> due_date: "";
+    in-out property <string> status_text: "Chọn loại dịch vụ để tính ngày hẹn trả.";
+    in property <string> today_label;
+    in property <int> order_count;
+    callback service_changed(string);
+    callback clear_form();
+
+    VerticalBox {
+        padding: 24px;
+        spacing: 18px;
+
+        HorizontalBox {
+            spacing: 16px;
+            Rectangle {
+                width: 46px; height: 46px; border-radius: 14px;
+                background: #245eea;
+                Text { text: "S"; color: white; font-size: 24px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            }
+            VerticalBox {
+                alignment: center;
+                Text { text: "SEP Bảo Hành"; color: #f8fafc; font-size: 25px; font-weight: 700; }
+                Text { text: "125LVV  ·  Desktop / Android  ·  Rust"; color: #93a4bb; font-size: 13px; }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Text { text: "HÔM NAY  " + root.today_label; color: #bdc9d9; font-size: 13px; vertical-alignment: center; }
+        }
+
+        HorizontalBox {
+            spacing: 18px;
+            Rectangle {
+                min-width: 280px; max-width: 330px; horizontal-stretch: 1;
+                border-radius: 18px; background: #182235; border-width: 1px; border-color: #26344a;
+                VerticalBox {
+                    padding: 20px; spacing: 10px;
+                    Text { text: "CÔNG VIỆC"; color: #6f87a6; font-size: 11px; font-weight: 700; }
+                    Rectangle { height: 1px; background: #2a3850; }
+                    Text { text: "📋  Quản lý đơn SO  ·  " + root.order_count + " phiếu đã đồng bộ"; color: #dbe5f1; font-size: 15px; }
+                    Rectangle { height: 1px; background: #2a3850; }
+                    Text { text: "✚  Lên phiếu tiếp nhận"; color: #8bb4ff; font-size: 15px; font-weight: 700; }
+                    Rectangle { horizontal-stretch: 1; }
+                    Text { text: "Bản Rust đang dựng phần lõi nghiệp vụ và giao diện dùng chung."; color: #8394aa; font-size: 12px; wrap: word-wrap; }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 3; border-radius: 18px; background: #182235;
+                border-width: 1px; border-color: #26344a;
+                VerticalBox {
+                    padding: 22px; spacing: 14px;
+                    HorizontalBox {
+                        VerticalBox {
+                            Text { text: "Lên phiếu tiếp nhận"; color: #f8fafc; font-size: 22px; font-weight: 700; }
+                            Text { text: "Chọn loại dịch vụ trước để tính ngày hẹn theo lịch làm việc."; color: #9aabc1; font-size: 13px; }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        Button { text: "Làm mới"; clicked => { root.clear_form(); } }
+                    }
+
+                    Rectangle {
+                        border-radius: 14px; background: #202d42; border-width: 1px; border-color: #32445f;
+                        VerticalBox {
+                            padding: 16px; spacing: 11px;
+                            Text { text: "⭐  Loại dịch vụ bảo hành  ·  Chọn trước khi điền phiếu"; color: #f4c66a; font-size: 14px; font-weight: 700; }
+                            HorizontalBox {
+                                spacing: 8px;
+                                for service[i] in root.service_options: Button {
+                                    text: service;
+                                    clicked => { root.service_changed(service); }
+                                }
+                            }
+                            Text { text: "Đã chọn: " + (root.selected_service == "" ? "Chưa chọn" : root.selected_service); color: #c5d5e8; font-size: 13px; }
+                        }
+                    }
+
+                    HorizontalBox {
+                        spacing: 14px;
+                        VerticalBox {
+                            spacing: 8px;
+                            Text { text: "Số điện thoại khách"; color: #b7c5d8; font-size: 12px; }
+                            LineEdit { placeholder-text: "Nhập SĐT"; }
+                        }
+                        VerticalBox {
+                            spacing: 8px;
+                            Text { text: "IMEI / Serial"; color: #b7c5d8; font-size: 12px; }
+                            LineEdit { placeholder-text: "Nhập IMEI hoặc S/N"; }
+                        }
+                    }
+
+                    Rectangle {
+                        border-radius: 14px; background: #142b32; border-width: 1px; border-color: #28505a;
+                        VerticalBox {
+                            padding: 16px; spacing: 7px;
+                            Text { text: "Ngày hẹn trả khách"; color: #9ee5cf; font-size: 14px; font-weight: 700; }
+                            Text { text: root.due_range == "" ? "Chọn loại dịch vụ để xem khoảng ngày làm việc." : "Khoảng dự kiến: " + root.due_range; color: #d2e6e3; font-size: 14px; }
+                            Text { text: root.due_date == "" ? "Ngày chốt sẽ hiện tại đây." : "Ngày hẹn đề xuất: " + root.due_date; color: #66dfb8; font-size: 17px; font-weight: 700; }
+                            Text { text: "Ngày bắt đầu tính từ hôm nay, không tính ngày tiếp nhận."; color: #8aa6a4; font-size: 11px; }
+                        }
+                    }
+
+                    Rectangle { vertical-stretch: 1; }
+                    Text { text: root.status_text; color: #9aabc1; font-size: 12px; }
+                    HorizontalBox {
+                        spacing: 10px;
+                        Button { text: "🔍 Kiểm tra thông tin"; enabled: false; }
+                        Button { text: "⚡ Mở SEP & điền phiếu"; enabled: false; }
+                    }
+                    Text { text: "Tạm thời chưa kết nối SEP hoặc Firebase. Nút thao tác sẽ bật sau khi port xong cầu nối Windows và đồng bộ dữ liệu."; color: #d9aa69; font-size: 11px; wrap: word-wrap; }
+                }
+            }
+        }
+    }
+}
+
+

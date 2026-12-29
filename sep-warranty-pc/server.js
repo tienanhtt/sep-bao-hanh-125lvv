@@ -11,6 +11,58 @@ const ORDERS_PATH = path.join(ANALYZER_DIR, 'sep_android_latest.json');
 const FB_CONFIG_PATH = path.join(ANALYZER_DIR, 'firebase_sync_config.json');
 const NOTES_PATH = path.join(APP_DIR, 'pc_notes.json');
 const META_PATH = path.join(APP_DIR, 'pc_meta.json');
+const INTAKE_PRESETS_PATH = path.join(APP_DIR, 'pc_intake_presets.json');
+const STAFF_SCHEDULE_PATH = path.join(APP_DIR, 'weekly_staff_schedule.json');
+
+function resolveActiveShiftStaff() {
+  const fallback = { cashier: 'S11879', manager: 'S10364', shiftNote: 'Mặc định', hasScheduleToday: false, updatedAt: '' };
+  const sched = readJsonSafe(STAFF_SCHEDULE_PATH, null);
+  if (!sched || !sched.days) return fallback;
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yyyy = now.getFullYear();
+  const todayKey = `${dd}/${mm}/${yyyy}`;
+  const isMorning = now.getHours() < 15;
+  const d = sched.days[todayKey];
+  if (!d) return { ...fallback, updatedAt: sched.updatedAt || '' };
+
+  function onShift(val) {
+    if (!val) return false;
+    const v = String(val).trim().toUpperCase();
+    if (/OFF|NGHỈ|NGHI|PHÉP/.test(v)) return false;
+    if (/FULL|CẢ|8-22/.test(v)) return true;
+    if (isMorning && /8-15|08-15|SÁNG|SANG|CA\s*7/.test(v)) return true;
+    if (!isMorning && /15-22|CHIỀU|CHIEU|TỐI|CA\s*8/.test(v)) return true;
+    return false;
+  }
+  function oppositeShift(val) {
+    if (!val) return false;
+    const v = String(val).trim().toUpperCase();
+    if (isMorning && /15-22|CHIỀU|CHIEU|CA\s*8/.test(v)) return true;
+    if (!isMorning && /8-15|08-15|SÁNG|SANG|CA\s*7/.test(v)) return true;
+    return false;
+  }
+
+  let cashier = 'S11879';
+  if (onShift(d.S11879)) cashier = 'S11879';
+  else if (onShift(d.S05518)) cashier = 'S05518';
+  else if (/OFF/i.test(d.S11879 || '')) cashier = 'S05518';
+
+  let manager = 'S10364';
+  if (onShift(d.S10364)) manager = 'S10364';
+  else if (onShift(d.S01552)) manager = 'S01552';
+  else if (oppositeShift(d.S10364) || /OFF/i.test(d.S10364 || '')) manager = 'S01552';
+
+  return {
+    cashier,
+    manager,
+    hasScheduleToday: true,
+    updatedAt: sched.updatedAt || '',
+    todayShifts: d,
+    shiftNote: `Tự đặt theo Lịch tuần ${todayKey} (${isMorning ? 'Ca sáng 8h–15h' : 'Ca chiều 15h–22h'})`
+  };
+}
 
 function readJsonSafe(filePath, fallback) {
   try {
@@ -295,6 +347,139 @@ const server = http.createServer(async (req, res) => {
     } catch (e) {
       return sendJson(res, 500, { ok: false, error: e.message });
     } finally {
+      sepBusy = false;
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/staff-schedule') {
+    return sendJson(res, 200, { ok: true, ...resolveActiveShiftStaff() });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/sync-staff-schedule') {
+    try {
+      const syncScript = path.join(ANALYZER_DIR, 'sync_staff_schedule_gemini.ps1');
+      await runPowerShell(syncScript, ['-ForceAskGemini']);
+      return sendJson(res, 200, { ok: true, ...resolveActiveShiftStaff() });
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: e.message });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/intake-presets') {
+    const presets = readJsonSafe(INTAKE_PRESETS_PATH, {
+      receiptTech: '',
+      cashier: '',
+      manager: '',
+      defaultAddress: 'TP. Hồ Chí Minh',
+      history: []
+    });
+    return sendJson(res, 200, { ok: true, presets });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/intake-presets') {
+    try {
+      const body = JSON.parse(await readRequestBody(req));
+      const cur = readJsonSafe(INTAKE_PRESETS_PATH, {
+        receiptTech: '',
+        cashier: '',
+        manager: '',
+        defaultAddress: 'TP. Hồ Chí Minh',
+        history: []
+      });
+      const next = {
+        ...cur,
+        receiptTech: typeof body.receiptTech === 'string' ? body.receiptTech.trim() : cur.receiptTech,
+        cashier: typeof body.cashier === 'string' ? body.cashier.trim() : cur.cashier,
+        manager: typeof body.manager === 'string' ? body.manager.trim() : cur.manager,
+        defaultAddress: typeof body.defaultAddress === 'string' ? body.defaultAddress.trim() : cur.defaultAddress,
+        history: Array.isArray(body.history) ? body.history.slice(0, 20) : (cur.history || [])
+      };
+      writeJsonSafe(INTAKE_PRESETS_PATH, next);
+      return sendJson(res, 200, { ok: true, presets: next });
+    } catch (e) {
+      return sendJson(res, 400, { ok: false, error: e.message });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/intake/print') {
+    const origin = req.headers.origin;
+    if ((origin && origin !== `http://127.0.0.1:${PORT}` && origin !== `http://localhost:${PORT}`) ||
+        !/^application\/json\b/i.test(req.headers['content-type'] || '')) {
+      return sendJson(res, 403, { ok: false, error: 'Chỉ gửi lệnh in từ ứng dụng SEP trên PC.' });
+    }
+    if (sepBusy) return sendJson(res, 409, { ok: false, error: 'SEP đang xử lý thao tác khác.' });
+    sepBusy = true;
+    try {
+      const body = JSON.parse((await readRequestBody(req)) || '{}');
+      const bill = typeof body.billCode === 'string' ? body.billCode.trim() : '';
+      const product = typeof body.productName === 'string' ? body.productName.trim() : '';
+      if (!bill || !product || bill.length > 80 || product.length > 300) {
+        return sendJson(res, 400, { ok: false, error: 'Thiếu số phiếu bán hoặc tên sản phẩm hợp lệ.' });
+      }
+      const args = ['-BillCode', bill, '-ProductName', product];
+      for (const [key, flag] of [['buyerPhone', '-BuyerPhone'], ['serial', '-Serial']]) {
+        const value = typeof body[key] === 'string' ? body[key].trim() : '';
+        if (value.length > 80) return sendJson(res, 400, { ok: false, error: 'Thông tin tra cứu không hợp lệ.' });
+        if (value) args.push(flag, value);
+      }
+      const output = await runPowerShell(path.join(ANALYZER_DIR, 'sep_print_intake.ps1'), args);
+      return sendJson(res, 200, JSON.parse(output));
+    } catch {
+      return sendJson(res, 500, { ok: false, error: 'Không nhận được trạng thái in từ SEP.' });
+    } finally {
+      sepBusy = false;
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/intake') {
+    if (sepBusy) {
+      return sendJson(res, 409, { ok: false, error: 'Đang có thao tác SEP khác chạy, vui lòng đợi vài giây...' });
+    }
+    sepBusy = true;
+    const stamp = Date.now();
+    const reqTmp = path.join(ANALYZER_DIR, `intake_req_${stamp}.json`);
+    const outTmp = path.join(ANALYZER_DIR, `intake_out_${stamp}.json`);
+    try {
+      const body = JSON.parse((await readRequestBody(req)) || '{}');
+      writeJsonSafe(reqTmp, body);
+      const intakeScript = path.join(ANALYZER_DIR, 'sep_intake_helper.ps1');
+      const psOut = await runPowerShell(intakeScript, ['-RequestJsonPath', reqTmp, '-OutJsonPath', outTmp]);
+      const data = readJsonSafe(outTmp, null);
+      if (!data) {
+        throw new Error(psOut || 'Không nhận được kết quả trả về từ sep_intake_helper.ps1');
+      }
+
+      // Save compact recent lookup history
+      const curPresets = readJsonSafe(INTAKE_PRESETS_PATH, {
+        receiptTech: '',
+        cashier: '',
+        manager: '',
+        defaultAddress: 'TP. Hồ Chí Minh',
+        history: []
+      });
+      const histEntry = {
+        at: data.timestamp || new Date().toLocaleString('vi-VN'),
+        mode: body.mode || 'lookup_and_fill',
+        phone: (data.customer && data.customer.phone) || body.phone || '',
+        customerName: (data.customer && data.customer.name) || '',
+        sn: body.sn || (data.matchedPurchase && data.matchedPurchase.imei) || '',
+        product: (data.matchedPurchase && data.matchedPurchase.productName) || body.product || '',
+        billCode: (data.matchedPurchase && data.matchedPurchase.billCode) || body.billCode || ''
+      };
+      if (histEntry.phone || histEntry.sn || histEntry.product || histEntry.billCode) {
+        const dedup = (curPresets.history || []).filter(
+          (h) => !(h.phone === histEntry.phone && h.sn === histEntry.sn && h.billCode === histEntry.billCode && h.product === histEntry.product)
+        );
+        curPresets.history = [histEntry, ...dedup].slice(0, 15);
+        writeJsonSafe(INTAKE_PRESETS_PATH, curPresets);
+      }
+
+      return sendJson(res, 200, { ...data, psOutput: psOut, history: curPresets.history });
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: e.message });
+    } finally {
+      try { if (fs.existsSync(reqTmp)) fs.unlinkSync(reqTmp); } catch {}
+      try { if (fs.existsSync(outTmp)) fs.unlinkSync(outTmp); } catch {}
       sepBusy = false;
     }
   }

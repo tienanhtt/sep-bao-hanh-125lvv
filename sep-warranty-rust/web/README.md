@@ -1,0 +1,1 @@
+Giao diện PC 1.7.0 dùng bố cục đã duyệt và các hàm nghiệp vụ của giao diện gốc. Tệp index.html chứa CSS, phông chữ và biểu tượng cục bộ, không nhúng dữ liệu khách hàng hay thông tin đăng nhập.

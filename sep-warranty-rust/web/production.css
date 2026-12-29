@@ -1,0 +1,33 @@
+#legacyHidden{display:none!important}#legacyHost{color:var(--text);font-family:"Be Vietnam Pro",sans-serif}#legacyHost .intake-workspace{margin:0;padding:0;height:calc(100dvh - 106px);min-height:570px}#legacyHost .intake-card,#legacyHost fieldset,#legacyHost .intake-section,#legacyHost .detail-empty{background:var(--card);border-color:var(--edge);border-radius:12px}#legacyHost .intake-workspace.active{display:grid}#legacyHost .intake-card-head{border-color:var(--edge)}#legacyHost .f-input,#legacyHost .f-textarea{background:#12141c;border-color:#383b4b}#legacyHost .pkg-card{background:#20222c}#legacyHost .pkg-card.is-selected{background:#352b59;border-color:#a891ff}#legacyHost .btn-primary,#legacyHost .btn-cta{background:#795bf1;border-color:#987eff}#legacyHost .btn{justify-content:center}#legacyHost header{max-width:100%;background:none}#legacyHost .intake-col{min-width:0}#legacyHost .intake-col,.intake-scroll{scrollbar-width:thin}.demo{letter-spacing:.7px}.preview-note{color:var(--muted)}@media(max-width:1000px){#legacyHost .intake-workspace{grid-template-columns:1fr;height:auto}#legacyHost .intake-col{max-height:none}}
+#legacyHost{height:auto;min-height:0;display:block;overflow:visible}
+#legacyHost .intake-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;padding:10px 14px}
+#legacyHost .intake-actions .btn{min-width:0;white-space:normal;line-height:1.45;font-size:11.5px;padding:8px}
+#legacyHost #btnIntakeAutoFill{grid-column:1/-1;grid-row:2}
+body>header{position:sticky;top:0;z-index:10}
+#legacyHost #btnIntakePrint:not(:disabled){background:#2563EB;border-color:#60A5FA;color:#fff}
+#legacyHost #btnIntakePrint:not(:disabled):hover{background:#1D4ED8}
+.customer-contact{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.zalo-contact{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;min-height:26px;border:1px solid #3b83ef;border-radius:7px;background:#133768;color:#dcecff;font:inherit;font-size:11px;font-weight:700;text-decoration:none}
+a.zalo-contact:hover{background:#1554a5}
+.zalo-contact:disabled{opacity:.45;cursor:not-allowed}
+.pbh-branch{position:relative;margin:8px 0 0 3px;padding-left:15px;border-left:2px solid #535069}
+.order .stock-label{font-size:11px;font-weight:700}
+.order .stock-label--available{color:#8bdfa3}
+.order .stock-label--other-shop{color:#f5d275}
+.order .stock-label--unavailable{color:#ff838d}
+.pbh-reply{position:relative;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:color-mix(in srgb,var(--card),#302943 23%)}
+.pbh-reply+.pbh-reply{margin-top:8px}
+.pbh-reply::before{content:"";position:absolute;top:15px;left:-17px;width:15px;height:10px;border-left:2px solid #535069;border-bottom:2px solid #535069;border-bottom-left-radius:8px}
+.pbh-reply-child{margin-left:10px}
+.pbh-reply-child::before{left:-27px;width:25px}
+.pbh-reply-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;font-weight:400;line-height:1.6;color:var(--text)}
+.pbh-reply-body:empty{display:none}
+.pbh-reply .lark-link{margin-top:7px;display:inline-flex}
+.pbh-reply-body:empty+.lark-link,.pbh-reply>.lark-link:first-child{margin-top:0}
+.stock-where{color:var(--muted);margin-top:4px;line-height:1.5}
+.update-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;min-height:32px;border:1px solid color-mix(in srgb,var(--edge),#a992ff 35%);border-radius:999px;background:color-mix(in srgb,var(--card),#6445f5 14%);color:#e6ddff;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.update-btn:hover:not(:disabled){background:color-mix(in srgb,var(--card),#795bf1 28%);border-color:#a992ff}
+.update-btn:disabled{opacity:.55;cursor:wait}
+.update-notes{margin:10px 0 14px;padding:10px 12px;max-height:200px;overflow:auto;border:1px solid var(--edge);border-radius:10px;background:#12141c;color:var(--text);font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.update-meta{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0;color:var(--muted);font-size:12.5px}
+.update-meta b{color:var(--text)}
