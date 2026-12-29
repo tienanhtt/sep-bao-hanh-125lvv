@@ -5,12 +5,13 @@
   [AllowEmptyCollection()]
   [object[]]$Orders,
   [string]$PreviousOrdersJsonPath,
-  [string]$CachePath = (Join-Path $PSScriptRoot 'sdt_full_cache.json'),
+  [string]$CachePath,
   [IntPtr]$GridHwnd = [IntPtr]::Zero,
   [switch]$CacheOnly
 )
 
 $ErrorActionPreference = 'Stop'
+if (!$CachePath) { $CachePath = Join-Path $PSScriptRoot 'sdt_full_cache.json' }
 
 function Normalize-Phone([string]$Value) {
   $digits = $Value -replace '[^0-9]', ''

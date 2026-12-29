@@ -26,7 +26,36 @@ use wait_timeout::ChildExt;
 const HTML: &str = include_str!("../web/index.html");
 const PRINT_SCRIPT: &[u8] = include_bytes!("../../sep-analyzer/sep_print_intake.ps1");
 const STOCK_DRAFT_SCRIPT: &[u8] = include_bytes!("../../sep-analyzer/open_lark_stock_draft.ps1");
+const BUNDLED_SCRIPTS: &[(&str, &[u8])] = &[
+    ("check_missing_sdt.ps1", include_bytes!("../../sep-analyzer/check_missing_sdt.ps1")),
+    ("sep_refresh_warranty.ps1", include_bytes!("../../sep-analyzer/sep_refresh_warranty.ps1")),
+    ("sync_app_sep.ps1", include_bytes!("../../sep-analyzer/sync_app_sep.ps1")),
+    ("sep_intake_helper.ps1", include_bytes!("../../sep-analyzer/sep_intake_helper.ps1")),
+];
 const ICON: &[u8] = include_bytes!("../assets/sep-app.jpg");
+
+fn sync_bundled_scripts(ps_dir: &Path) {
+    if env::var_os("SEP_KEEP_LOCAL_SCRIPTS").is_some() {
+        return;
+    }
+    let marker = ps_dir.join(".sep_bundled_version");
+    let current = env!("CARGO_PKG_VERSION");
+    let same_version = fs::read_to_string(&marker)
+        .map(|s| s.trim() == current)
+        .unwrap_or(false);
+    let mut updated = false;
+    for (name, bytes) in BUNDLED_SCRIPTS {
+        let target = ps_dir.join(name);
+        if !same_version || !target.is_file() {
+            if fs::write(&target, bytes).is_ok() {
+                updated = true;
+            }
+        }
+    }
+    if updated || !same_version {
+        let _ = fs::write(&marker, current);
+    }
+}
 const ADDR: &str = "127.0.0.1:8787";
 fn listen_addr() -> Result<String> {
     match env::var("SEP_PORT") {
@@ -879,9 +908,11 @@ fn start() -> Result<()> {
             .map(|s| s.parse())
             .collect::<Result<_, _>>()?,
     );
+    let ps_dir = root.join("sep-analyzer");
+    sync_bundled_scripts(&ps_dir);
     let app = Arc::new(App {
         pc: root.join("sep-warranty-pc"),
-        ps: root.join("sep-analyzer"),
+        ps: ps_dir,
         calendar,
         job: Mutex::new(()),
         files: Mutex::new(()),

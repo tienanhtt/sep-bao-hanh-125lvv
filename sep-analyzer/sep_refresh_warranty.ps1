@@ -253,21 +253,64 @@ public class SepSafeNav {
         return activated;
     }
 
+    public static bool HasVisibleIntakeGrid(IntPtr mainHwnd) {
+        var iid = new Guid("618736E0-3C3D-11CF-810C-00AA00389B71");
+        bool found = false;
+        EnumChildWindows(mainHwnd, (window, unused) => {
+            if (!IsWindowVisible(window)) return true;
+            RECT rect; GetWindowRect(window, out rect);
+            if (rect.Right - rect.Left < 380 || rect.Bottom - rect.Top < 180) return true;
+            object accessible;
+            if (AccessibleObjectFromWindow(window, 0xFFFFFFFC, ref iid, out accessible) != 0) return true;
+            var grid = accessible as Accessibility.IAccessible;
+            if (grid == null) return true;
+            try {
+                int length = grid.accChildCount;
+                if (length < 3 || length > 14) return true;
+                var areas = new object[length]; int areaCount;
+                if (AccessibleChildren(grid, 0, length, areas, out areaCount) != 0) return true;
+                for (int i = 0; i < areaCount; i++) {
+                    var area = areas[i] as Accessibility.IAccessible;
+                    if (area == null || area.get_accName(0) != "Vùng Tiêu đề đầu") continue;
+                    int columns = area.accChildCount;
+                    if (columns < 70 || columns > 110) continue;
+                    var headers = new object[columns]; int headerCount;
+                    if (AccessibleChildren(area, 0, columns, headers, out headerCount) != 0) continue;
+                    var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    for (int col = 0; col < headerCount; col++) {
+                        var header = headers[col] as Accessibility.IAccessible;
+                        if (header != null) names.Add((header.get_accName(0) ?? "").Trim());
+                    }
+                    if (names.Contains("Ngày TN") && names.Contains("IMEI") &&
+                        names.Contains("SĐT") && (names.Contains("SO") || names.Contains("Số SO"))) {
+                        found = true;
+                        return false;
+                    }
+                }
+            } catch (COMException) {}
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
     public static bool EnsureTiepNhanOpen(IntPtr mainHwnd, List<string> log) {
         Guid iid = new Guid("618736E0-3C3D-11CF-810C-00AA00389B71");
         ForceForeground(mainHwnd, log);
 
         // 1. Already active?
-        if (FindTuNgayLabel(mainHwnd) != IntPtr.Zero) {
+        if (HasVisibleIntakeGrid(mainHwnd)) {
             log.Add("Tab Tiếp nhận is already active.");
             return true;
         }
 
         // 2. Already open in background tab? Click existing tab (zero duplicate tabs!)
         if (ActivateExistingTab(mainHwnd, "Tiếp nhận")) {
-            if (FindTuNgayLabel(mainHwnd) != IntPtr.Zero) {
-                log.Add("Switched to existing tab Tiếp nhận.");
-                return true;
+            for (int wait = 0; wait < 10; wait++) {
+                if (HasVisibleIntakeGrid(mainHwnd)) {
+                    log.Add("Switched to existing tab Tiếp nhận.");
+                    return true;
+                }
+                Thread.Sleep(180);
             }
         }
 
@@ -327,7 +370,7 @@ public class SepSafeNav {
             if (clickedItem) {
                 for (int w = 0; w < 12; w++) {
                     Thread.Sleep(500);
-                    if (FindTuNgayLabel(mainHwnd) != IntPtr.Zero) {
+                    if (HasVisibleIntakeGrid(mainHwnd)) {
                         log.Add("Opened Tiếp nhận from BẢO HÀNH sidebar.");
                         return true;
                     }
@@ -464,6 +507,7 @@ public class SepSafeNav {
         Guid iid = new Guid("618736E0-3C3D-11CF-810C-00AA00389B71");
         IntPtr cmdBar = IntPtr.Zero;
         EnumChildWindows(mainHwnd, (h, l) => {
+            if (!IsWindowVisible(h)) return true;
             var t = new StringBuilder(128); GetWindowText(h, t, 128);
             if (t.ToString() == "Commands Bar") { cmdBar = h; return false; }
             return true;
@@ -630,6 +674,12 @@ function Invoke-SepRefreshPass([switch]$ForceRestart) {
   if ([SepSafeNav]::HasSessionExpiredDialog($proc.Id)) {
     Write-Host "Session expired popup detected after refresh!"
     return $false
+  }
+  if (-not [SepSafeNav]::HasVisibleIntakeGrid($mainHwnd)) {
+    $log.Clear()
+    $ok = [SepSafeNav]::EnsureTiepNhanOpen($mainHwnd, $log)
+    $log | ForEach-Object { Write-Host $_ }
+    if (-not $ok) { return $false }
   }
   return $true
 }

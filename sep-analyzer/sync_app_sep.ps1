@@ -204,7 +204,7 @@ public class SepReaderV4 {
 
 Add-Type -TypeDefinition $code -ReferencedAssemblies @('Accessibility.dll')
 
-$proc = Get-Process -Name 'SEP.Shell' -ErrorAction SilentlyContinue | Select-Object -First 1
+$proc = Get-Process -Name 'SEP.Shell' -ErrorAction SilentlyContinue | Sort-Object StartTime -Descending | Select-Object -First 1
 if (-not $proc) { throw 'SEP.Shell is not running on desktop.' }
 $sepHwnd = [SepReaderV4]::FindMainWindow($proc.Id)
 if ($sepHwnd -eq [IntPtr]::Zero) { $sepHwnd = $proc.MainWindowHandle }
